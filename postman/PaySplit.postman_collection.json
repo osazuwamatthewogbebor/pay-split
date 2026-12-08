@@ -1,0 +1,333 @@
+{
+  "info": {
+    "name": "PaySplit Backend API v1",
+    "_postman_id": "a7f1a100-51d2-4d32-9b14-1234567890ab",
+    "description": "End-to-end collection for PaySplit API (Auth, KYC, DVA, Wallets, Beneficiaries, Split Engine, Receipts/Statements, Webhooks, Admin & Reconciliation).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "walletId", "value": "" },
+    { "key": "beneficiaryId", "value": "" },
+    { "key": "ruleId", "value": "" },
+    { "key": "executionId", "value": "" },
+    { "key": "transactionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Meta",
+      "item": [
+        { "name": "Health Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Health Readiness (DB)", "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" } },
+        { "name": "OpenAPI Spec", "request": { "method": "GET", "url": "{{baseUrl}}/openapi.json" } },
+        { "name": "Supported Countries", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/meta/countries" } },
+        { "name": "Supported Banks", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/meta/banks?country=NG" } },
+        { "name": "Categories", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/meta/categories" } },
+        { "name": "Fee Schedule", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/meta/fees" } }
+      ]
+    },
+    {
+      "name": "2. Auth & Onboarding",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Okafor\",\n  \"email\": \"ada@example.com\",\n  \"password\": \"StrongPass123\",\n  \"confirmPassword\": \"StrongPass123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify Email (6-digit OTP)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/verify-email",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"ada@example.com\",\n  \"code\": \"123456\"\n}" }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"ada@example.com\",\n  \"password\": \"StrongPass123\",\n  \"deviceLabel\": \"Postman\"\n}" }
+          }
+        },
+        {
+          "name": "Bootstrap Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/me"
+          }
+        },
+        {
+          "name": "Update Profile (Country & Phone)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/profile",
+            "body": { "mode": "raw", "raw": "{\n  \"countryCode\": \"NG\",\n  \"phoneNumber\": \"+2348034567890\"\n}" }
+          }
+        },
+        {
+          "name": "Set Expected Salary Day",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/salary-schedule",
+            "body": { "mode": "raw", "raw": "{\n  \"expectedSalaryDay\": 25,\n  \"timezone\": \"Africa/Lagos\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. KYC & Salary Account",
+      "item": [
+        {
+          "name": "KYC Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/kyc/status"
+          }
+        },
+        {
+          "name": "Submit BVN or NIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/kyc/identity",
+            "body": { "mode": "raw", "raw": "{\n  \"method\": \"BVN\",\n  \"identifier\": \"22234918239\"\n}" }
+          }
+        },
+        {
+          "name": "Submit Liveness Selfie",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/kyc/liveness",
+            "body": { "mode": "raw", "raw": "{\n  \"selfieBase64OrUrl\": \"data:image/jpeg;base64,/9j/4AAQ...\"\n}" }
+          }
+        },
+        {
+          "name": "Provision Salary DVA",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/salary-account/provision"
+          }
+        },
+        {
+          "name": "Get Salary Account",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/salary-account"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Wallets, Beneficiaries & Split Rules",
+      "item": [
+        {
+          "name": "Create Wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/wallets",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Savings Vault\",\n  \"category\": \"SAVINGS\",\n  \"targetAmountMinor\": \"200000000\",\n  \"accentColor\": \"green\"\n}" }
+          }
+        },
+        {
+          "name": "Lookup Beneficiary Bank Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/beneficiaries/lookup",
+            "body": { "mode": "raw", "raw": "{\n  \"bankCode\": \"057\",\n  \"accountNumber\": \"1000000001\"\n}" }
+          }
+        },
+        {
+          "name": "Create Beneficiary",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/beneficiaries",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Mom\",\n  \"category\": \"FAMILY\",\n  \"bankCode\": \"057\",\n  \"accountNumber\": \"1000000001\",\n  \"narration\": \"Monthly support\"\n}" }
+          }
+        },
+        {
+          "name": "Create Split Rule (Draft)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/split-rules",
+            "body": { "mode": "raw", "raw": "{\n  \"ruleName\": \"Save 200k\",\n  \"destinationType\": \"WALLET\",\n  \"destinationId\": \"{{walletId}}\",\n  \"allocationMethod\": \"FIXED\",\n  \"allocationValue\": \"20000000\",\n  \"priority\": 1\n}" }
+          }
+        },
+        {
+          "name": "Activate Split Rule",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/split-rules/{{ruleId}}/activate"
+          }
+        },
+        {
+          "name": "Preview Run Now",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/splits/preview"
+          }
+        },
+        {
+          "name": "Execute Run Now",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/splits/run-now"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Dashboard, Transactions & Statements",
+      "item": [
+        {
+          "name": "Dashboard Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/dashboard?period=month"
+          }
+        },
+        {
+          "name": "Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/analytics"
+          }
+        },
+        {
+          "name": "List Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/transactions?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Download Receipt (PDF)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/transactions/{{transactionId}}/receipt?format=pdf"
+          }
+        },
+        {
+          "name": "Export Statement (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/statements?from=2026-01-01&to=2026-12-31&format=csv"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Admin & Reconciliation",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/admin/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@paysplit.local\",\n  \"password\": \"AdminPass123!\"\n}" }
+          }
+        },
+        {
+          "name": "Admin Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/v1/admin/overview"
+          }
+        },
+        {
+          "name": "Admin Users List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/v1/admin/users"
+          }
+        },
+        {
+          "name": "Admin Initiate Test Salary Pay-In",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/pay-ins",
+            "body": { "mode": "raw", "raw": "{\n  \"targetUserId\": \"USER_UUID_HERE\",\n  \"targetSalaryMinor\": \"60000000\",\n  \"mode\": \"sandbox_bank_charge\"\n}" }
+          }
+        },
+        {
+          "name": "Run Provider Reconciliation",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/reconciliation/run",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        }
+      ]
+    }
+  ]
+}
