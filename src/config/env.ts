@@ -41,7 +41,7 @@ const envSchema = z.object({
   PLATFORM_PAYIN_FEE_BPS: z.coerce.bigint().min(0n).max(5000n).default(0n),
   PLATFORM_PAYOUT_FEE_MINOR: z.coerce.bigint().min(0n).default(0n),
   PLATFORM_WALLET_MOVE_FEE_MINOR: z.coerce.bigint().min(0n).default(0n),
-  PLATFORM_FEE_CAP_MINOR: z.coerce.bigint().min(0n).default(0n),
+  PLATFORM_FEE_CAP_MINOR: z.coerce.bigint().min(0n).default(300000n),
   STAMP_DUTY_MINOR: z.coerce.bigint().min(0n).default(0n),
 
   SENTRY_DSN: z.string().optional(),

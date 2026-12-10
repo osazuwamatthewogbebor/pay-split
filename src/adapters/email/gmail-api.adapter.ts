@@ -12,10 +12,14 @@ export interface GmailAdapterConfig {
 
 function encodeRfc2822Base64Url(from: string, msg: EmailMessage): string {
   const boundary = `paysplit_${Date.now().toString(36)}`;
+  const hasNonAscii = Buffer.from(msg.subject, 'utf8').some((b) => b > 127);
+  const subject = hasNonAscii
+    ? `=?UTF-8?B?${Buffer.from(msg.subject, 'utf8').toString('base64')}?=`
+    : msg.subject;
   const raw = [
     `From: ${from}`,
     `To: ${msg.to}`,
-    `Subject: ${msg.subject}`,
+    `Subject: ${subject}`,
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',
