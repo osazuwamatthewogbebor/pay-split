@@ -478,6 +478,7 @@ export class AdminService {
         mode: r.mode,
         targetSalaryMinor: r.targetSalaryMinor.toString(),
         platformFeeMinor: r.platformFeeMinor.toString(),
+        estimatedProviderFeeMinor: r.estimatedProviderFeeMinor.toString(),
         grossChargeMinor: r.grossChargeMinor.toString(),
         providerReference: r.providerReference,
         status: r.status,

@@ -15,6 +15,7 @@ export interface FeePolicyConfig {
   platformPayInBps: bigint;
   platformPayoutFeeMinor: bigint;
   platformWalletMoveFeeMinor: bigint;
+  platformFeeCapMinor?: bigint;
   stampDutyMinor: bigint;
 }
 
@@ -91,7 +92,11 @@ export class FeeCalculator {
   public quoteInboundDva(grossReceivedMinor: bigint): FeeBreakdown {
     assertPositiveAmount(grossReceivedMinor);
     const providerFeeMinor = computePaystackDvaFee(grossReceivedMinor);
-    const platformFeeMinor = (grossReceivedMinor * this.policy.platformPayInBps) / 10_000n;
+    const rawPlatformFee = (grossReceivedMinor * this.policy.platformPayInBps) / 10_000n;
+    const platformFeeMinor =
+      (this.policy.platformFeeCapMinor ?? 0n) > 0n && rawPlatformFee > (this.policy.platformFeeCapMinor ?? 0n)
+        ? (this.policy.platformFeeCapMinor ?? 0n)
+        : rawPlatformFee;
     const totalFeeMinor = providerFeeMinor + platformFeeMinor;
 
     const netCreditMinor = this.policy.passDvaFeeToUser
@@ -117,7 +122,11 @@ export class FeeCalculator {
 
   public quoteInboundCheckoutGrossUp(targetPrincipalMinor: bigint): FeeBreakdown {
     assertPositiveAmount(targetPrincipalMinor);
-    const platformFeeMinor = (targetPrincipalMinor * this.policy.platformPayInBps) / 10_000n;
+    const rawPlatformFee = (targetPrincipalMinor * this.policy.platformPayInBps) / 10_000n;
+    const platformFeeMinor =
+      (this.policy.platformFeeCapMinor ?? 0n) > 0n && rawPlatformFee > (this.policy.platformFeeCapMinor ?? 0n)
+        ? (this.policy.platformFeeCapMinor ?? 0n)
+        : rawPlatformFee;
     const targetNet = targetPrincipalMinor + platformFeeMinor;
 
     const denom = CHECKOUT_PCT_DEN - CHECKOUT_PCT_NUM; // 985n
@@ -152,7 +161,11 @@ export class FeeCalculator {
   public quoteBeneficiaryPayout(principalMinor: bigint): FeeBreakdown {
     assertPositiveAmount(principalMinor);
     const providerFeeMinor = computePaystackPayoutFee(principalMinor, this.policy.stampDutyMinor);
-    const platformFeeMinor = this.policy.platformPayoutFeeMinor;
+    const rawPlatformFee = this.policy.platformPayoutFeeMinor;
+    const platformFeeMinor =
+      (this.policy.platformFeeCapMinor ?? 0n) > 0n && rawPlatformFee > (this.policy.platformFeeCapMinor ?? 0n)
+        ? (this.policy.platformFeeCapMinor ?? 0n)
+        : rawPlatformFee;
     const totalFeeMinor = providerFeeMinor + platformFeeMinor;
 
     return {
@@ -185,7 +198,11 @@ export class FeeCalculator {
 
   public quoteWalletToSalary(principalMinor: bigint): FeeBreakdown {
     assertPositiveAmount(principalMinor);
-    const platformFeeMinor = this.policy.platformWalletMoveFeeMinor;
+    const rawPlatformFee = this.policy.platformWalletMoveFeeMinor;
+    const platformFeeMinor =
+      (this.policy.platformFeeCapMinor ?? 0n) > 0n && rawPlatformFee > (this.policy.platformFeeCapMinor ?? 0n)
+        ? (this.policy.platformFeeCapMinor ?? 0n)
+        : rawPlatformFee;
     return {
       flow: 'WALLET_TO_SALARY',
       currency: this.policy.currency,

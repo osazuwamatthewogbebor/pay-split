@@ -98,6 +98,7 @@ export function buildContainer(env: AppEnv, overrides: ContainerOverrides = {}) 
     platformPayInBps: env.PLATFORM_PAYIN_FEE_BPS,
     platformPayoutFeeMinor: env.PLATFORM_PAYOUT_FEE_MINOR,
     platformWalletMoveFeeMinor: env.PLATFORM_WALLET_MOVE_FEE_MINOR,
+    platformFeeCapMinor: env.PLATFORM_FEE_CAP_MINOR,
     stampDutyMinor: env.STAMP_DUTY_MINOR,
   });
 
@@ -126,21 +127,6 @@ export function buildContainer(env: AppEnv, overrides: ContainerOverrides = {}) 
     notificationService,
     auditService,
   );
-  const salaryAccountService = new SalaryAccountService(
-    db,
-    paymentRouter,
-    ledgerService,
-    auditService,
-  );
-  const walletService = new WalletService(db, ledgerService, feeCalculator, auditService);
-  const beneficiaryService = new BeneficiaryService(
-    db,
-    paymentRouter,
-    env.ENCRYPTION_KEY_HEX,
-    env.HASH_HMAC_SECRET,
-    auditService,
-  );
-  const splitRuleService = new SplitRuleService(db, ledgerService, feeCalculator, auditService);
   const splitExecutionService = new SplitExecutionService(
     db,
     paymentRouter,
@@ -151,6 +137,22 @@ export function buildContainer(env: AppEnv, overrides: ContainerOverrides = {}) 
     metrics,
     logger,
   );
+  const salaryAccountService = new SalaryAccountService(
+    db,
+    paymentRouter,
+    ledgerService,
+    auditService,
+    splitExecutionService,
+  );
+  const walletService = new WalletService(db, ledgerService, feeCalculator, auditService);
+  const beneficiaryService = new BeneficiaryService(
+    db,
+    paymentRouter,
+    env.ENCRYPTION_KEY_HEX,
+    env.HASH_HMAC_SECRET,
+    auditService,
+  );
+  const splitRuleService = new SplitRuleService(db, ledgerService, feeCalculator, auditService);
   const dashboardService = new DashboardService(db, ledgerService);
   const transactionService = new TransactionService(db, ledgerService, documentPort);
   const reconciliationService = new ReconciliationService(

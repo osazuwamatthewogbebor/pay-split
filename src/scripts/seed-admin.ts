@@ -36,6 +36,9 @@ async function main() {
     emailVerifiedAt: new Date(),
     countryCode: 'NG',
     currency: 'NGN',
+    phoneNumber: '+2348000000000',
+    expectedSalaryDay: 1,
+    timezone: 'Africa/Lagos',
   });
 
   console.log(`Seeded SUPER_ADMIN account: ${email}`);

@@ -3,7 +3,7 @@
   "info": {
     "title": "PaySplit Backend API",
     "version": "1.0.0",
-    "description": "Automated salary-splitting API and double-entry ledger engine for web and mobile clients."
+    "description": "Automated salary-splitting API and double-entry ledger engine for web and mobile clients.\n\n### Amounts & Units\n- **Money fields** (`targetSalaryMinor`, `amountMinor`, `targetAmountMinor`): integer strings in minor currency units (`100` kobo = `1` NGN, so `\"5000000\"` = 50,000.00 NGN).\n- **Percentage split rules** (`allocationValue` when `allocationMethod=PERCENTAGE`): basis points `1`-`10000` (`\"2000\"` = 20.00%, `\"10000\"` = 100.00%).\n- **Idempotency-Key header**: required on `POST /api/v1/wallets/{id}/move-to-salary`, `POST /api/v1/splits/run-now`, and `POST /api/v1/admin/pay-ins`.\n\n### Testing KYC Step-by-Step\n1. Register (`POST /api/v1/auth/register`), verify email OTP (`POST /api/v1/auth/verify-email`), and login (`POST /api/v1/auth/login`) -> set Bearer Auth token.\n2. Complete profile (`PATCH /api/v1/me/profile`) with `countryCode: \"NG\"` and a matching phone number (e.g. `\"+2348034567890\"`).\n3. Submit identity (`POST /api/v1/kyc/identity`) with `method: \"BVN\"` or `\"NIN\"` and a valid Dojah sandbox identifier.\n4. Submit selfie liveness (`POST /api/v1/kyc/liveness`) with `selfieBase64OrUrl`. Confirm `status === \"APPROVED\"` via `GET /api/v1/kyc/status`.\n\n### Testing User Receiving Salary\n1. Provision virtual account (`POST /api/v1/salary-account/provision`), create a wallet/beneficiary + split rule, and activate the split rule (`POST /api/v1/split-rules/{id}/activate`).\n2. Sign in as admin (`POST /api/v1/admin/auth/login`) and switch Bearer Auth to the admin `accessToken`.\n3. Call `POST /api/v1/admin/pay-ins` (`Idempotency-Key` header + `targetUserId` + `targetSalaryMinor` + `mode: \"sandbox_bank_charge\"`). PaySplit charges Paystack test bank, submits test OTP `123456`, confirms the salary deposit, and automatically executes active split rules.\n4. Alternatively, use `mode: \"checkout\"`, complete payment on `authorizationUrl`, and call `POST /api/v1/admin/pay-ins/{reference}/verify` (or trigger Paystack webhook)."
   },
   "servers": [
     {
@@ -28,6 +28,7 @@
           "Health"
         ],
         "summary": "Liveness probe",
+        "description": "Returns process uptime and basic status without hitting the database.",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -102,6 +103,7 @@
           "Health"
         ],
         "summary": "Database readiness probe",
+        "description": "Executes SELECT 1 against PostgreSQL and reports dbLatencyMs.",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -176,6 +178,7 @@
           "Meta"
         ],
         "summary": "Supported countries, currencies, and KYC rules",
+        "description": "Lists valid countryCode values (NG, US, GB, GH), phone formats, and allowed KYC methods per country.",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -250,6 +253,7 @@
           "Meta"
         ],
         "summary": "Supported banks for payouts",
+        "description": "Returns bank names and bankCode values for the selected country (used when creating beneficiaries).",
         "x-tier": "core",
         "parameters": [
           {
@@ -262,7 +266,7 @@
                 "GH"
               ],
               "default": "NG",
-              "description": "ISO 3166-1 alpha-2 country code",
+              "description": "ISO 3166-1 alpha-2 country code for bank directory lookup",
               "example": "NG"
             },
             "required": false,
@@ -343,6 +347,7 @@
           "Meta"
         ],
         "summary": "Wallet categories, accent colors, and Beneficiary categories",
+        "description": "Discovery endpoint returning valid enum values for wallet category, wallet accentColor, and beneficiary category.",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -417,6 +422,7 @@
           "Meta"
         ],
         "summary": "Jurisdiction fee schedule",
+        "description": "Returns active Paystack provider fee tiers and PaySplit platform fee policy settings.",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -491,6 +497,7 @@
           "Meta"
         ],
         "summary": "Compute fee & payment breakdown quote",
+        "description": "Calculates providerFeeMinor, platformFeeMinor, totalFeeMinor, and gross/net amounts in minor units (kobo).",
         "security": [
           {
             "bearerAuth": []
@@ -512,11 +519,12 @@
                       "WALLET_ALLOCATION",
                       "WALLET_TO_SALARY"
                     ],
+                    "description": "Transaction flow to quote fees for",
                     "example": "BENEFICIARY_PAYOUT"
                   },
                   "amountMinor": {
                     "type": "string",
-                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "description": "Positive integer in minor currency units (for NGN, 100 kobo = 1 NGN, so 5000000 = 50,000.00 NGN)",
                     "pattern": "^[1-9]\\d*$",
                     "example": "5000000"
                   }
@@ -602,6 +610,7 @@
           "Auth"
         ],
         "summary": "Register customer account",
+        "description": "Creates a CUSTOMER user (currency NGN, countryCode null until profile setup) and queues a 6-digit verification OTP email.",
         "x-tier": "core",
         "requestBody": {
           "content": {
@@ -613,17 +622,20 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100,
+                    "description": "User given name (used for KYC name matching and email personalization)",
                     "example": "Ada"
                   },
                   "lastName": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100,
+                    "description": "User family name",
                     "example": "Okafor"
                   },
                   "email": {
                     "type": "string",
                     "format": "email",
+                    "description": "Unique login email; receives the 6-digit email verification OTP",
                     "example": "ada@example.com"
                   },
                   "password": {
@@ -631,11 +643,12 @@
                     "minLength": 8,
                     "maxLength": 128,
                     "pattern": "[A-Z]",
-                    "description": "Min 8 chars with upper, lower, and digit",
+                    "description": "Password (8-128 chars; must contain uppercase, lowercase, and at least one digit)",
                     "example": "StrongPass123"
                   },
                   "confirmPassword": {
                     "type": "string",
+                    "description": "Must match password exactly",
                     "example": "StrongPass123"
                   }
                 },
@@ -723,6 +736,7 @@
           "Auth"
         ],
         "summary": "Verify email with 6-digit OTP",
+        "description": "Confirms email ownership with the 6-digit OTP from email (or server console logs if EMAIL_PROVIDER=console). Unlocks profile setup and KYC.",
         "x-tier": "core",
         "requestBody": {
           "content": {
@@ -733,12 +747,13 @@
                   "email": {
                     "type": "string",
                     "format": "email",
+                    "description": "Registered user email address",
                     "example": "ada@example.com"
                   },
                   "code": {
                     "type": "string",
                     "pattern": "^\\d{6}$",
-                    "description": "6-digit email OTP code",
+                    "description": "6-digit verification OTP sent via email (or printed to server logs when EMAIL_PROVIDER=console)",
                     "example": "123456"
                   }
                 },
@@ -833,6 +848,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
+                    "description": "Registered unverified user email address",
                     "example": "ada@example.com"
                   }
                 },
@@ -916,6 +932,7 @@
           "Auth"
         ],
         "summary": "Sign in and issue session tokens",
+        "description": "Returns accessToken and refreshToken. Copy data.accessToken into Bearer Auth (Authorize) to test protected endpoints.",
         "x-tier": "core",
         "requestBody": {
           "content": {
@@ -926,17 +943,20 @@
                   "email": {
                     "type": "string",
                     "format": "email",
+                    "description": "Account email address",
                     "example": "ada@example.com"
                   },
                   "password": {
                     "type": "string",
                     "minLength": 1,
+                    "description": "Account password",
                     "example": "StrongPass123"
                   },
                   "deviceLabel": {
                     "type": "string",
                     "maxLength": 120,
-                    "example": "Web Browser"
+                    "description": "Optional human-readable device name shown in GET /api/v1/auth/sessions",
+                    "example": "Scalar Docs Browser"
                   }
                 },
                 "required": [
@@ -1030,6 +1050,7 @@
                   "refreshToken": {
                     "type": "string",
                     "minLength": 10,
+                    "description": "Rotating refresh token issued by login or previous refresh call",
                     "example": "opaque-refresh-token"
                   }
                 },
@@ -1281,6 +1302,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
+                    "description": "Email address associated with the account",
                     "example": "ada@example.com"
                   }
                 },
@@ -1379,6 +1401,7 @@
                   "code": {
                     "type": "string",
                     "pattern": "^\\d{6}$",
+                    "description": "6-digit reset OTP received by email",
                     "example": "123456"
                   },
                   "newPassword": {
@@ -1386,6 +1409,7 @@
                     "minLength": 8,
                     "maxLength": 128,
                     "pattern": "[A-Z]",
+                    "description": "New password meeting strength rules",
                     "example": "NewStrongPass123"
                   },
                   "confirmNewPassword": {
@@ -1677,7 +1701,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -1758,6 +1782,7 @@
           "Profile & Settings"
         ],
         "summary": "Bootstrap profile, onboarding & salary summary",
+        "description": "Returns profile, KYC status, salary account state, nextOnboardingStep checklist, and blockedActions.",
         "security": [
           {
             "bearerAuth": []
@@ -1837,6 +1862,7 @@
           "Profile & Settings"
         ],
         "summary": "Update profile, country & phone number",
+        "description": "Requires verified email. Set countryCode (e.g. NG) and matching phoneNumber here before starting KYC or provisioning a salary account.",
         "security": [
           {
             "bearerAuth": []
@@ -1869,21 +1895,21 @@
                       "GB",
                       "GH"
                     ],
-                    "description": "Supported ISO 3166-1 alpha-2 country code",
+                    "description": "Supported ISO 3166-1 alpha-2 country code. Updates user currency automatically (e.g. NG -> NGN). Required before KYC.",
                     "example": "NG"
                   },
                   "phoneNumber": {
                     "type": "string",
                     "minLength": 7,
                     "maxLength": 25,
-                    "description": "E.164 phone number matching countryCode (e.g. +2348034567890 for NG)",
+                    "description": "E.164 phone number validated against countryCode (required before KYC and DVA provisioning)",
                     "example": "+2348034567890"
                   },
                   "preferredLanguage": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 16,
-                    "description": "Preferred UI/email language code (e.g. en)",
+                    "description": "Preferred locale/language code (defaults to en)",
                     "example": "en"
                   },
                   "theme": {
@@ -1893,6 +1919,7 @@
                       "dark",
                       "system"
                     ],
+                    "description": "Client UI theme preference stored on user profile",
                     "example": "light"
                   },
                   "avatarUrl": {
@@ -1901,12 +1928,12 @@
                       "null"
                     ],
                     "format": "uri",
-                    "description": "External HTTPS image URL or null to clear",
+                    "description": "External HTTPS image URL for user avatar, or null to clear",
                     "example": "https://cdn.example.com/avatars/ada.png"
                   },
                   "currentPassword": {
                     "type": "string",
-                    "description": "Required when changing sensitive profile fields such as country or phone after setup"
+                    "description": "Required only when changing countryCode or phoneNumber after KYC is already APPROVED (triggers REVERIFICATION_REQUIRED)"
                   }
                 }
               }
@@ -1986,6 +2013,7 @@
           "Profile & Settings"
         ],
         "summary": "Set expected monthly salary day & timezone",
+        "description": "Configures reminder dates (UPCOMING_EXPECTED_SALARY 2 days prior). Does not auto-trigger splits; splits trigger on actual salary arrival or Run Now.",
         "security": [
           {
             "bearerAuth": []
@@ -2002,7 +2030,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 31,
-                    "description": "Expected monthly salary day of month (1-31; clamped to month end in shorter months)",
+                    "description": "Expected monthly payday (1-31; clamped to month end in shorter months). Used for reminders only; deposits trigger splits automatically.",
                     "example": 25
                   },
                   "timezone": {
@@ -2184,38 +2212,47 @@
                 "properties": {
                   "emailEnabled": {
                     "type": "boolean",
+                    "description": "Master toggle for transactional email delivery (security/OTP emails always send)",
                     "example": true
                   },
                   "pushEnabled": {
                     "type": "boolean",
+                    "description": "Stored preference for client push alerts",
                     "example": false
                   },
                   "smsEnabled": {
                     "type": "boolean",
+                    "description": "Stored preference for SMS alerts",
                     "example": false
                   },
                   "salaryReceived": {
                     "type": "boolean",
+                    "description": "Notify when salary deposit confirms",
                     "example": true
                   },
                   "disbursementReceipt": {
                     "type": "boolean",
+                    "description": "Email receipt on beneficiary payout settlement",
                     "example": true
                   },
                   "splitExecutedSummary": {
                     "type": "boolean",
+                    "description": "Notify with split execution summary breakdown",
                     "example": true
                   },
                   "insufficientFundsAlert": {
                     "type": "boolean",
+                    "description": "Notify if any rule is skipped for insufficient funds",
                     "example": true
                   },
                   "upcomingExpectedSalary": {
                     "type": "boolean",
+                    "description": "Reminder email 2 days before expectedSalaryDay",
                     "example": true
                   },
                   "monthlySplitSummary": {
                     "type": "boolean",
+                    "description": "Monthly summary email sent on the 1st",
                     "example": true
                   }
                 }
@@ -2390,6 +2427,7 @@
                   "currentPassword": {
                     "type": "string",
                     "minLength": 1,
+                    "description": "Current password required to confirm irreversible account closure (balances must be zero)",
                     "example": "StrongPass123"
                   }
                 },
@@ -2473,6 +2511,7 @@
           "KYC"
         ],
         "summary": "Get verification status & limits",
+        "description": "Returns identityStatus, livenessStatus, overall status, and tier (TIER_0 until APPROVED, then TIER_1).",
         "security": [
           {
             "bearerAuth": []
@@ -2552,6 +2591,7 @@
           "KYC"
         ],
         "summary": "Submit regional identity verification",
+        "description": "Step 1 of KYC (requires verified email and profile countryCode + phoneNumber). Calls Dojah BVN/NIN sandbox lookup for Nigeria and sets identityStatus=APPROVED when valid.",
         "security": [
           {
             "bearerAuth": []
@@ -2573,14 +2613,14 @@
                       "DRIVERS_LICENSE",
                       "NATIONAL_ID"
                     ],
-                    "description": "NG supports BVN or NIN; US/GB support PASSPORT or DRIVERS_LICENSE; GH supports NATIONAL_ID or PASSPORT",
+                    "description": "Identity document type. Nigeria (NG) accepts BVN or NIN via Dojah; US/GB accept PASSPORT or DRIVERS_LICENSE; GH accepts NATIONAL_ID or PASSPORT.",
                     "example": "BVN"
                   },
                   "identifier": {
                     "type": "string",
                     "minLength": 5,
                     "maxLength": 32,
-                    "description": "11-digit BVN/NIN for Nigeria or government ID number",
+                    "description": "11-digit Dojah sandbox BVN/NIN (Nigeria) or government document ID. Encrypted with AES-256-GCM at rest.",
                     "example": "22234918239"
                   },
                   "dateOfBirth": {
@@ -2670,6 +2710,7 @@
           "KYC"
         ],
         "summary": "Submit KYC challenge OTP",
+        "description": "Optional Step 1b only needed if identity check returned challengeRequired / ACTION_REQUIRED.",
         "security": [
           {
             "bearerAuth": []
@@ -2686,6 +2727,7 @@
                     "type": "string",
                     "minLength": 4,
                     "maxLength": 12,
+                    "description": "Challenge OTP code when identityStatus is ACTION_REQUIRED",
                     "example": "123456"
                   }
                 },
@@ -2769,6 +2811,7 @@
           "KYC"
         ],
         "summary": "Submit biometric liveness selfie",
+        "description": "Step 2 of KYC (requires identityStatus=APPROVED). Sends selfieBase64OrUrl transiently to Dojah verify endpoint; promotes overall KYC status to APPROVED.",
         "security": [
           {
             "bearerAuth": []
@@ -2784,7 +2827,7 @@
                   "selfieBase64OrUrl": {
                     "type": "string",
                     "minLength": 10,
-                    "description": "Base64 data URI or HTTPS image URL for biometric liveness verification",
+                    "description": "Base64 data URI (max 2MB JSON payload) or HTTPS image URL sent directly to Dojah liveness check (never saved to disk)",
                     "example": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD..."
                   }
                 },
@@ -2868,6 +2911,7 @@
           "Salary Account"
         ],
         "summary": "Get dedicated salary collection account",
+        "description": "Returns assigned virtual bank account details and live ledger balance.",
         "security": [
           {
             "bearerAuth": []
@@ -2947,6 +2991,7 @@
           "Salary Account"
         ],
         "summary": "Provision dedicated virtual salary account",
+        "description": "Requires KYC APPROVED. Calls Paystack to create a customer + Dedicated Virtual Account (test-bank in sandbox) so the user can receive salary deposits.",
         "security": [
           {
             "bearerAuth": []
@@ -3026,6 +3071,7 @@
           "Salary Account"
         ],
         "summary": "Requery virtual account for pending deposits",
+        "description": "Requires KYC APPROVED. Polls Paystack DVA requery + verifies pending pay-ins if webhooks were delayed.",
         "security": [
           {
             "bearerAuth": []
@@ -3182,6 +3228,7 @@
           "Wallets"
         ],
         "summary": "Create wallet",
+        "description": "Creates an internal purpose-based savings wallet backed by its own double-entry USER_WALLET ledger account.",
         "security": [
           {
             "bearerAuth": []
@@ -3198,6 +3245,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
+                    "description": "Display name of the internal savings wallet",
                     "example": "Savings Vault"
                   },
                   "category": {
@@ -3212,6 +3260,7 @@
                       "INVESTMENT",
                       "OTHER"
                     ],
+                    "description": "Purpose category for analytics grouping",
                     "example": "SAVINGS"
                   },
                   "targetAmountMinor": {
@@ -3231,12 +3280,13 @@
                       "teal",
                       "slate"
                     ],
-                    "description": "Wallet card accent color token (defaults to green)",
+                    "description": "UI accent color token for the wallet card (defaults to green)",
                     "example": "green"
                   },
                   "description": {
                     "type": "string",
                     "maxLength": 500,
+                    "description": "Optional note describing the wallet goal",
                     "example": "Emergency and house rent buffer"
                   }
                 },
@@ -3332,7 +3382,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -3422,7 +3472,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -3458,7 +3508,7 @@
                   },
                   "targetAmountMinor": {
                     "type": "string",
-                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "description": "Positive integer in minor currency units (for NGN, 100 kobo = 1 NGN, so 5000000 = 50,000.00 NGN)",
                     "pattern": "^[1-9]\\d*$",
                     "example": "150000000"
                   },
@@ -3473,7 +3523,7 @@
                       "teal",
                       "slate"
                     ],
-                    "description": "Wallet card accent color token",
+                    "description": "UI accent color token for the wallet card",
                     "example": "blue"
                   },
                   "description": {
@@ -3571,7 +3621,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -3663,7 +3713,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -3675,6 +3725,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -3687,6 +3738,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -3702,6 +3754,7 @@
                 "out"
               ],
               "default": "all",
+              "description": "Filter wallet ledger movements by credit (in), debit (out), or all",
               "example": "all"
             },
             "required": false,
@@ -3711,6 +3764,7 @@
           {
             "schema": {
               "type": "string",
+              "description": "Case-insensitive search across reference or description",
               "example": "rent"
             },
             "required": false,
@@ -3802,7 +3856,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -3812,7 +3866,7 @@
           {
             "schema": {
               "type": "string",
-              "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+              "description": "Positive integer in minor currency units (for NGN, 100 kobo = 1 NGN, so 5000000 = 50,000.00 NGN)",
               "pattern": "^[1-9]\\d*$",
               "example": "5000000"
             },
@@ -3894,6 +3948,7 @@
           "Wallets"
         ],
         "summary": "Move funds from wallet to salary account",
+        "description": "Transfers funds internally back to USER_SALARY_ACCOUNT. Requires Idempotency-Key header and KYC APPROVED.",
         "security": [
           {
             "bearerAuth": []
@@ -3905,12 +3960,23 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Required unique client-generated key. Retrying with the same key and body replays the original response instead of executing a duplicate transfer.",
+              "example": "idem-001"
+            },
+            "required": true,
+            "name": "Idempotency-Key",
+            "in": "header"
           }
         ],
         "requestBody": {
@@ -3921,7 +3987,7 @@
                 "properties": {
                   "amountMinor": {
                     "type": "string",
-                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "description": "Positive integer in minor currency units (for NGN, 100 kobo = 1 NGN, so 5000000 = 50,000.00 NGN)",
                     "pattern": "^[1-9]\\d*$",
                     "example": "5000000"
                   }
@@ -4006,6 +4072,7 @@
           "Beneficiaries"
         ],
         "summary": "Resolve bank account name",
+        "description": "Calls Paystack /bank/resolve to verify accountName before creating a beneficiary.",
         "security": [
           {
             "bearerAuth": []
@@ -4022,7 +4089,7 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 16,
-                    "description": "Bank code from GET /api/v1/meta/banks (e.g. 057 for Zenith Bank)",
+                    "description": "Bank code from GET /api/v1/meta/banks (e.g. 057 for Zenith Bank in Paystack NG)",
                     "example": "057"
                   },
                   "accountNumber": {
@@ -4190,6 +4257,7 @@
           "Beneficiaries"
         ],
         "summary": "Create beneficiary",
+        "description": "Verifies bank account, creates a Paystack transfer recipient, encrypts the account number at rest, and returns masked account details.",
         "security": [
           {
             "bearerAuth": []
@@ -4206,6 +4274,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
+                    "description": "Nickname or label shown on split rules and receipts",
                     "example": "Mom"
                   },
                   "category": {
@@ -4219,6 +4288,7 @@
                       "BILLS",
                       "OTHER"
                     ],
+                    "description": "Beneficiary classification for reporting",
                     "example": "FAMILY"
                   },
                   "bankCode": {
@@ -4232,16 +4302,19 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
+                    "description": "Optional display bank name (resolved automatically from Paystack bank list if omitted)",
                     "example": "Zenith Bank"
                   },
                   "accountNumber": {
                     "type": "string",
                     "pattern": "^\\d{10}$",
+                    "description": "10-digit NUBAN account number; verified via Paystack and encrypted with AES-256-GCM at rest",
                     "example": "1000000001"
                   },
                   "narration": {
                     "type": "string",
                     "maxLength": 200,
+                    "description": "Default transfer narration attached to outbound payouts",
                     "example": "Monthly family support"
                   }
                 },
@@ -4339,7 +4412,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -4429,7 +4502,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -4568,7 +4641,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -4660,7 +4733,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -4672,6 +4745,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -4684,6 +4758,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -4781,6 +4856,7 @@
                 "draft"
               ],
               "default": "all",
+              "description": "Filter rules by lifecycle state",
               "example": "all"
             },
             "required": false,
@@ -4790,6 +4866,7 @@
           {
             "schema": {
               "type": "string",
+              "description": "Search by rule name",
               "example": "savings"
             },
             "required": false,
@@ -4868,6 +4945,7 @@
           "Split Rules"
         ],
         "summary": "Create draft split rule",
+        "description": "Creates a rule in DRAFT status. Total ACTIVE percentage rules cannot exceed 10000 bps (100%). Only one non-archived rule is allowed per destination.",
         "security": [
           {
             "bearerAuth": []
@@ -4884,6 +4962,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
+                    "description": "Descriptive label for the split rule (created in DRAFT status until activated)",
                     "example": "Save 20% to Vault"
                   },
                   "destinationType": {
@@ -4892,11 +4971,13 @@
                       "WALLET",
                       "BENEFICIARY"
                     ],
+                    "description": "Whether funds route to an internal Wallet or external Beneficiary bank account (one non-archived rule per destination)",
                     "example": "WALLET"
                   },
                   "destinationId": {
                     "type": "string",
                     "format": "uuid",
+                    "description": "UUID of the target Wallet or Beneficiary owned by the user",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                   },
                   "allocationMethod": {
@@ -4905,11 +4986,12 @@
                       "FIXED",
                       "PERCENTAGE"
                     ],
+                    "description": "FIXED allocates an exact minor-unit amount; PERCENTAGE evaluates basis points against the original confirmed salary",
                     "example": "PERCENTAGE"
                   },
                   "allocationValue": {
                     "type": "string",
-                    "description": "Minor units for FIXED rules, or basis points (1-10000, where 2000 = 20.00%) for PERCENTAGE rules",
+                    "description": "Minor units (kobo) for FIXED rules, or basis points (1-10000, where 2000 = 20.00%) for PERCENTAGE rules",
                     "pattern": "^[1-9]\\d*$",
                     "example": "2000"
                   },
@@ -4917,7 +4999,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 10,
-                    "description": "Execution priority order (1 runs first, max 10)",
+                    "description": "Execution priority (1 executes first, max 10). Rules that exceed remaining funds are skipped all-or-nothing.",
                     "example": 1
                   }
                 },
@@ -5017,7 +5099,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -5107,7 +5189,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -5137,7 +5219,7 @@
                   },
                   "allocationValue": {
                     "type": "string",
-                    "description": "Minor units for FIXED rules, or basis points (1-10000) for PERCENTAGE rules",
+                    "description": "Minor units (kobo) for FIXED rules, or basis points (1-10000) for PERCENTAGE rules",
                     "pattern": "^[1-9]\\d*$",
                     "example": "2500"
                   },
@@ -5234,7 +5316,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -5315,6 +5397,7 @@
           "Split Rules"
         ],
         "summary": "Activate split rule",
+        "description": "Requires KYC APPROVED. Promotes a DRAFT rule to ACTIVE so future salary arrivals and Run Now include it.",
         "security": [
           {
             "bearerAuth": []
@@ -5326,7 +5409,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -5418,7 +5501,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -5510,7 +5593,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -5591,6 +5674,7 @@
           "Split Executions"
         ],
         "summary": "Preview manual Run Now execution",
+        "description": "Dry-run evaluation showing exact minor-unit allocations, fees, skipped rules, and remaining salary balance without moving funds.",
         "security": [
           {
             "bearerAuth": []
@@ -5670,12 +5754,26 @@
           "Split Executions"
         ],
         "summary": "Execute split manually (Run Now)",
+        "description": "Requires KYC APPROVED, available USER_SALARY_ACCOUNT balance, and Idempotency-Key header. Executes active rules in priority order.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Required unique client-generated key. Retrying with the same key and body replays the original response instead of executing a duplicate transfer.",
+              "example": "idem-001"
+            },
+            "required": true,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5761,6 +5859,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -5773,6 +5872,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -5864,7 +5964,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -5945,6 +6045,7 @@
           "Split Executions"
         ],
         "summary": "Reconcile pending transfers in execution",
+        "description": "Actively queries Paystack verifyTransfer for any PENDING/UNCERTAIN beneficiary payouts in this execution.",
         "security": [
           {
             "bearerAuth": []
@@ -5956,7 +6057,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -6053,6 +6154,7 @@
                 "all"
               ],
               "default": "month",
+              "description": "Aggregation window for summary totals",
               "example": "month"
             },
             "required": false,
@@ -6224,6 +6326,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -6236,6 +6339,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -6252,6 +6356,7 @@
                 "WALLET_TO_SALARY",
                 "REVERSAL"
               ],
+              "description": "Filter by ledger/payment transaction type",
               "example": "BENEFICIARY_TRANSFER"
             },
             "required": false,
@@ -6269,6 +6374,7 @@
                 "FAILED",
                 "REVERSED"
               ],
+              "description": "Filter by settlement status",
               "example": "SUCCESS"
             },
             "required": false,
@@ -6278,7 +6384,8 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "description": "Filter transactions involving a specific Wallet UUID"
             },
             "required": false,
             "name": "walletId",
@@ -6287,7 +6394,8 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "description": "Filter payouts sent to a specific Beneficiary UUID"
             },
             "required": false,
             "name": "beneficiaryId",
@@ -6299,6 +6407,7 @@
                 "string",
                 "null"
               ],
+              "description": "Inclusive ISO-8601 start timestamp",
               "example": "2026-01-01T00:00:00Z"
             },
             "required": false,
@@ -6311,6 +6420,7 @@
                 "string",
                 "null"
               ],
+              "description": "Inclusive ISO-8601 end timestamp",
               "example": "2026-12-31T23:59:59Z"
             },
             "required": false,
@@ -6320,6 +6430,7 @@
           {
             "schema": {
               "type": "string",
+              "description": "Search by reference, providerReference, or description",
               "example": "vault"
             },
             "required": false,
@@ -6411,7 +6522,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -6492,6 +6603,7 @@
           "Transactions & Statements"
         ],
         "summary": "Download receipt (JSON/PDF)",
+        "description": "Generates receipt on demand from ledger records when status=SUCCESS (returns 409 otherwise).",
         "security": [
           {
             "bearerAuth": []
@@ -6503,7 +6615,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -6518,6 +6630,7 @@
                 "pdf"
               ],
               "default": "json",
+              "description": "Output format; pdf streams an on-demand binary PDF receipt (available only when status is SUCCESS)",
               "example": "pdf"
             },
             "required": false,
@@ -6598,6 +6711,7 @@
           "Transactions & Statements"
         ],
         "summary": "Download reconciled statement (CSV/PDF)",
+        "description": "Generates CSV or PDF statement on the fly for the requested date range.",
         "security": [
           {
             "bearerAuth": []
@@ -6611,6 +6725,7 @@
                 "string",
                 "null"
               ],
+              "description": "Statement window start date (ISO-8601)",
               "example": "2026-01-01"
             },
             "required": false,
@@ -6623,6 +6738,7 @@
                 "string",
                 "null"
               ],
+              "description": "Statement window end date (ISO-8601)",
               "example": "2026-12-31"
             },
             "required": false,
@@ -6637,6 +6753,7 @@
                 "pdf"
               ],
               "default": "csv",
+              "description": "Export format generated on the fly from ledger entries",
               "example": "csv"
             },
             "required": false,
@@ -6729,6 +6846,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -6741,6 +6859,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -6754,6 +6873,7 @@
                 "true",
                 "false"
               ],
+              "description": "When true, returns only unread in-app notifications",
               "example": "true"
             },
             "required": false,
@@ -6845,7 +6965,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -7005,6 +7125,7 @@
           "Webhooks"
         ],
         "summary": "Paystack webhook listener",
+        "description": "Called by Paystack with x-paystack-signature (HMAC-SHA512 over raw body). Handles charge.success (salary arrival + automatic split) and transfer.success/failed/reversed.",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -7079,6 +7200,7 @@
           "Webhooks"
         ],
         "summary": "Dojah KYC webhook listener",
+        "description": "Called by Dojah with x-dojah-signature / x-signature HMAC-SHA256 verification.",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -7153,6 +7275,7 @@
           "Admin"
         ],
         "summary": "Admin login",
+        "description": "Signs in a SUPPORT_ADMIN or SUPER_ADMIN user (seeded via npm run seed:admin). Copy accessToken into Bearer Auth to run admin pay-ins and reconciliation.",
         "x-tier": "core",
         "requestBody": {
           "content": {
@@ -7163,17 +7286,20 @@
                   "email": {
                     "type": "string",
                     "format": "email",
+                    "description": "Account email address",
                     "example": "ada@example.com"
                   },
                   "password": {
                     "type": "string",
                     "minLength": 1,
+                    "description": "Account password",
                     "example": "StrongPass123"
                   },
                   "deviceLabel": {
                     "type": "string",
                     "maxLength": 120,
-                    "example": "Web Browser"
+                    "description": "Optional human-readable device name shown in GET /api/v1/auth/sessions",
+                    "example": "Scalar Docs Browser"
                   }
                 },
                 "required": [
@@ -7267,6 +7393,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
+                    "description": "Email address associated with the account",
                     "example": "ada@example.com"
                   }
                 },
@@ -7365,6 +7492,7 @@
                   "code": {
                     "type": "string",
                     "pattern": "^\\d{6}$",
+                    "description": "6-digit reset OTP received by email",
                     "example": "123456"
                   },
                   "newPassword": {
@@ -7372,6 +7500,7 @@
                     "minLength": 8,
                     "maxLength": 128,
                     "pattern": "[A-Z]",
+                    "description": "New password meeting strength rules",
                     "example": "NewStrongPass123"
                   },
                   "confirmNewPassword": {
@@ -7837,6 +7966,7 @@
           "Admin"
         ],
         "summary": "List & search registered users",
+        "description": "Returns customer IDs, KYC statuses, DVA status, and eligibleForPayIn flag so admins can target a user for sandbox salary pay-in.",
         "security": [
           {
             "bearerAuth": []
@@ -7849,6 +7979,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -7861,6 +7992,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -7870,6 +8002,7 @@
           {
             "schema": {
               "type": "string",
+              "description": "Search by user name, email, or displayId",
               "example": "ada"
             },
             "required": false,
@@ -7888,6 +8021,7 @@
                 "REJECTED",
                 "REVERIFICATION_REQUIRED"
               ],
+              "description": "Filter users by KYC verification status",
               "example": "APPROVED"
             },
             "required": false,
@@ -7901,6 +8035,7 @@
                 "true",
                 "false"
               ],
+              "description": "When true, returns only users with APPROVED KYC and a PROVISIONED salary account",
               "example": "true"
             },
             "required": false,
@@ -7992,7 +8127,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -8085,6 +8220,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -8097,6 +8233,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -8106,7 +8243,8 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "description": "Filter by customer UUID"
             },
             "required": false,
             "name": "userId",
@@ -8118,6 +8256,7 @@
                 "string",
                 "null"
               ],
+              "description": "Start date (ISO-8601)",
               "example": "2026-01-01"
             },
             "required": false,
@@ -8130,6 +8269,7 @@
                 "string",
                 "null"
               ],
+              "description": "End date (ISO-8601)",
               "example": "2026-12-31"
             },
             "required": false,
@@ -8225,11 +8365,12 @@
                   "targetUserId": {
                     "type": "string",
                     "format": "uuid",
+                    "description": "Customer user UUID (find via GET /api/v1/admin/users)",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                   },
                   "targetSalaryMinor": {
                     "type": "string",
-                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "description": "Positive integer in minor currency units (for NGN, 100 kobo = 1 NGN, so 5000000 = 50,000.00 NGN)",
                     "pattern": "^[1-9]\\d*$",
                     "example": "5000000"
                   }
@@ -8315,12 +8456,26 @@
           "Admin"
         ],
         "summary": "Initiate test salary pay-in",
+        "description": "SUPER_ADMIN only; requires Idempotency-Key header. Target user must have KYC APPROVED + DVA PROVISIONED. In sandbox_bank_charge mode (requires sk_test_ key), automatically executes Paystack test bank /charge + OTP 123456, credits salary, and runs active split rules.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Required unique client-generated key. Retrying with the same key and body replays the original response instead of executing a duplicate transfer.",
+              "example": "idem-001"
+            },
+            "required": true,
+            "name": "Idempotency-Key",
+            "in": "header"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -8330,11 +8485,12 @@
                   "targetUserId": {
                     "type": "string",
                     "format": "uuid",
+                    "description": "Customer UUID; must have KYC APPROVED and DVA PROVISIONED (check GET /api/v1/admin/users)",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                   },
                   "targetSalaryMinor": {
                     "type": "string",
-                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "description": "Positive integer in minor currency units (for NGN, 100 kobo = 1 NGN, so 5000000 = 50,000.00 NGN)",
                     "pattern": "^[1-9]\\d*$",
                     "example": "5000000"
                   },
@@ -8345,7 +8501,7 @@
                       "checkout"
                     ],
                     "default": "sandbox_bank_charge",
-                    "description": "sandbox_bank_charge simulates a Paystack test bank payment; checkout returns a Paystack hosted URL",
+                    "description": "sandbox_bank_charge runs Paystack test bank /charge + OTP 123456 and settles immediately when Paystack returns success; checkout returns an authorizationUrl to complete in browser before calling /verify.",
                     "example": "sandbox_bank_charge"
                   }
                 },
@@ -8440,6 +8596,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -8452,6 +8609,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,
@@ -8532,6 +8690,7 @@
           "Admin"
         ],
         "summary": "Verify & settle admin test pay-in",
+        "description": "Verifies a pending checkout or bank pay-in by providerReference, credits salary ledger, and triggers automatic split if not already settled.",
         "security": [
           {
             "bearerAuth": []
@@ -8543,8 +8702,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "description": "Paystack transaction reference",
-              "example": "PSK_PAYIN_1733800000"
+              "description": "Provider payment reference returned by POST /api/v1/admin/pay-ins",
+              "example": "ADMPAY-M4X9P-A1B2C3D4"
             },
             "required": true,
             "name": "reference",
@@ -8635,7 +8794,7 @@
             "schema": {
               "type": "string",
               "format": "uuid",
-              "description": "Resource UUID",
+              "description": "UUID identifier of the target resource",
               "example": "550e8400-e29b-41d4-a716-446655440000"
             },
             "required": true,
@@ -8716,6 +8875,7 @@
           "Admin"
         ],
         "summary": "Run provider-vs-ledger reconciliation",
+        "description": "Heals stale PENDING/UNCERTAIN transfers, checks Paystack transaction/transfer parity, and verifies SUM(debits) === SUM(credits) globally.",
         "security": [
           {
             "bearerAuth": []
@@ -8733,6 +8893,7 @@
                       "string",
                       "null"
                     ],
+                    "description": "Optional reconciliation start timestamp (defaults to 30 days before `to`)",
                     "example": "2026-12-01T00:00:00Z"
                   },
                   "to": {
@@ -8740,6 +8901,7 @@
                       "string",
                       "null"
                     ],
+                    "description": "Optional reconciliation end timestamp (defaults to current time)",
                     "example": "2026-12-10T23:59:59Z"
                   }
                 }
@@ -8911,6 +9073,7 @@
               "type": "integer",
               "minimum": 1,
               "default": 1,
+              "description": "1-based page number",
               "example": 1
             },
             "required": false,
@@ -8923,6 +9086,7 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20,
+              "description": "Items per page (1-100)",
               "example": 20
             },
             "required": false,

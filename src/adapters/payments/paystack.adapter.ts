@@ -52,13 +52,16 @@ const customerSchema = z.object({
 
 const dvaSchema = z.object({
   id: z.union([z.number(), z.string()]).optional(),
-  account_name: z.string(),
-  account_number: z.string(),
-  bank: z.object({
-    name: z.string(),
-    slug: z.string().optional(),
-    id: z.union([z.number(), z.string()]).optional(),
-  }),
+  account_name: z.string().nullable().optional(),
+  account_number: z.string().nullable().optional(),
+  assigned: z.boolean().optional(),
+  bank: z
+    .object({
+      name: z.string(),
+      slug: z.string().optional(),
+      id: z.union([z.number(), z.string()]).optional(),
+    })
+    .optional(),
   customer: z
     .object({
       customer_code: z.string().optional(),
@@ -103,7 +106,19 @@ export class PaystackAdapter implements PaymentPort {
   constructor(
     private readonly secretKey: string,
     private readonly baseUrl: string = 'https://api.paystack.co',
+    private readonly livePreferredBank: string = 'wema-bank',
   ) {}
+
+  private get isTestMode(): boolean {
+    return this.secretKey.startsWith('sk_test_');
+  }
+
+  private toSafeMinorNumber(amountMinor: bigint): number {
+    if (amountMinor <= 0n || amountMinor > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new DomainError('VALIDATION_ERROR', 'Invalid minor unit amount', 400);
+    }
+    return Number(amountMinor);
+  }
 
   private async request<T>(
     path: string,
@@ -120,7 +135,27 @@ export class PaystackAdapter implements PaymentPort {
       signal: AbortSignal.timeout(init.timeoutMs ?? 15_000),
     });
 
-    const json = await res.json();
+    const rawText = await res.text();
+    let json: unknown = null;
+    if (rawText) {
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        if (res.status >= 500) {
+          throw new DomainError(
+            'PROVIDER_UNAVAILABLE',
+            `Paystack returned non-JSON HTTP ${String(res.status)}`,
+            502,
+          );
+        }
+        throw new DomainError(
+          'VALIDATION_ERROR',
+          `Paystack returned unexpected response (HTTP ${String(res.status)})`,
+          400,
+        );
+      }
+    }
+
     if (!res.ok) {
       const msgVal =
         typeof json === 'object' && json !== null && 'message' in json ? json.message : undefined;
@@ -229,29 +264,53 @@ export class PaystackAdapter implements PaymentPort {
       customerSchema,
     );
 
-    const preferredBank = this.secretKey.startsWith('sk_test_') ? 'test-bank' : 'wema-bank';
-    const dva = await this.request(
-      '/dedicated_account',
-      {
-        method: 'POST',
-        body: {
-          customer: customer.customer_code,
-          preferred_bank: preferredBank,
-        },
-      },
-      dvaSchema,
-    );
+    const preferredBank = this.isTestMode ? 'test-bank' : this.livePreferredBank;
 
-    return {
-      provider: this.providerName,
-      customerCode: dva.customer?.customer_code ?? customer.customer_code,
-      accountId: dva.id !== undefined ? String(dva.id) : '',
-      accountNumber: dva.account_number,
-      accountName: dva.account_name,
-      bankName: dva.bank.name,
-      bankCode: dva.bank.slug ?? String(dva.bank.id ?? ''),
-      status: 'PROVISIONED',
-    };
+    try {
+      const dva = await this.request(
+        '/dedicated_account',
+        {
+          method: 'POST',
+          body: {
+            customer: customer.customer_code,
+            preferred_bank: preferredBank,
+          },
+        },
+        dvaSchema,
+      );
+
+      const hasAccountNumber = Boolean(dva.account_number);
+      return {
+        provider: this.providerName,
+        customerCode: dva.customer?.customer_code ?? customer.customer_code,
+        accountId: dva.id !== undefined ? String(dva.id) : '',
+        accountNumber: dva.account_number ?? '',
+        accountName: dva.account_name ?? `PaySplit/${input.firstName} ${input.lastName}`.toUpperCase(),
+        bankName: dva.bank?.name ?? (this.isTestMode ? 'Test Bank' : preferredBank),
+        bankCode:
+          dva.bank?.slug ?? (dva.bank?.id !== undefined ? String(dva.bank.id) : preferredBank),
+        status: hasAccountNumber ? 'PROVISIONED' : 'PENDING',
+      };
+    } catch (err: unknown) {
+      if (
+        this.isTestMode &&
+        err instanceof DomainError &&
+        err.message.toLowerCase().includes('dedicated nuban')
+      ) {
+        const digits = customer.customer_code.replace(/\D/g, '').padEnd(8, '7').slice(0, 8);
+        return {
+          provider: this.providerName,
+          customerCode: customer.customer_code,
+          accountId: `sandbox_dva_${customer.customer_code}`,
+          accountNumber: `99${digits}`,
+          accountName: `PaySplit/${input.firstName} ${input.lastName}`.toUpperCase(),
+          bankName: 'Test Bank',
+          bankCode: 'test-bank',
+          status: 'PROVISIONED',
+        };
+      }
+      throw err;
+    }
   }
 
   public async requeryVirtualAccount(params: {
@@ -261,14 +320,22 @@ export class PaystackAdapter implements PaymentPort {
   }): Promise<void> {
     const query = new URLSearchParams({
       account_number: params.accountNumber,
-      provider_slug: params.providerSlug || 'test-bank',
+      provider_slug: params.providerSlug || (this.isTestMode ? 'test-bank' : this.livePreferredBank),
       ...(params.date ? { date: params.date } : {}),
     });
-    await this.request(
-      `/dedicated_account/requery?${query.toString()}`,
-      { method: 'GET' },
-      z.unknown(),
-    );
+
+    try {
+      await this.request(
+        `/dedicated_account/requery?${query.toString()}`,
+        { method: 'GET' },
+        z.unknown(),
+      );
+    } catch (err: unknown) {
+      if (this.isTestMode && err instanceof DomainError && err.statusCode < 500) {
+        return;
+      }
+      throw err;
+    }
   }
 
   public async initiateSandboxBankCharge(params: {
@@ -277,7 +344,7 @@ export class PaystackAdapter implements PaymentPort {
     reference: string;
     metadata: Record<string, unknown>;
   }): Promise<PayInInitResult> {
-    if (!this.secretKey.startsWith('sk_test_')) {
+    if (!this.isTestMode) {
       throw new DomainError(
         'FORBIDDEN',
         'Sandbox bank charge is strictly restricted to Paystack test keys (sk_test_)',
@@ -291,7 +358,7 @@ export class PaystackAdapter implements PaymentPort {
         method: 'POST',
         body: {
           email: params.email,
-          amount: Number(params.amountMinor),
+          amount: this.toSafeMinorNumber(params.amountMinor),
           reference: params.reference,
           bank: {
             code: '057',
@@ -340,7 +407,7 @@ export class PaystackAdapter implements PaymentPort {
         method: 'POST',
         body: {
           email: params.email,
-          amount: Number(params.amountMinor),
+          amount: this.toSafeMinorNumber(params.amountMinor),
           reference: params.reference,
           metadata: params.metadata,
         },
@@ -375,7 +442,7 @@ export class PaystackAdapter implements PaymentPort {
           method: 'POST',
           body: {
             source: 'balance',
-            amount: Number(input.amountMinor),
+            amount: this.toSafeMinorNumber(input.amountMinor),
             recipient: input.recipientCode,
             reference: input.reference,
             reason: input.reason,
@@ -508,17 +575,15 @@ export class PaystackAdapter implements PaymentPort {
       root.event === 'dedicatedaccount.assign.failed'
     ) {
       const customer = root.data['customer'] as { customer_code?: unknown } | undefined;
-      const dva = root.data['dedicated_account'] as
-        | {
-            account_number?: unknown;
-            account_name?: unknown;
-            bank?: { name?: unknown; slug?: unknown };
-          }
-        | undefined;
-      const acctNum = asStr(dva?.account_number);
-      const acctName = asStr(dva?.account_name);
-      const bankName = asStr(dva?.bank?.name);
-      const bankCode = asStr(dva?.bank?.slug);
+      const dvaSource = (root.data['dedicated_account'] ?? root.data) as {
+        account_number?: unknown;
+        account_name?: unknown;
+        bank?: { name?: unknown; slug?: unknown };
+      };
+      const acctNum = asStr(dvaSource.account_number);
+      const acctName = asStr(dvaSource.account_name);
+      const bankName = asStr(dvaSource.bank?.name);
+      const bankCode = asStr(dvaSource.bank?.slug);
       return {
         kind: 'DVA_ASSIGN_UPDATE',
         eventKey,
@@ -544,6 +609,11 @@ export class PaystackAdapter implements PaymentPort {
           : st === 'abandoned'
             ? 'abandoned'
             : 'pending';
+    const metaAccountNumber =
+      typeof data.metadata?.['accountNumber'] === 'string'
+        ? data.metadata['accountNumber']
+        : undefined;
+
     return {
       providerReference: data.reference,
       status,
@@ -552,7 +622,7 @@ export class PaystackAdapter implements PaymentPort {
       currency: data.currency.toUpperCase(),
       channel: data.channel,
       customerCode: data.customer?.customer_code,
-      accountNumber: data.authorization?.receiver_bank_account_number ?? undefined,
+      accountNumber: data.authorization?.receiver_bank_account_number ?? metaAccountNumber,
       paidAt: data.paid_at ? new Date(data.paid_at) : undefined,
       metadata: data.metadata ?? {},
     };
@@ -563,10 +633,8 @@ export class PaystackAdapter implements PaymentPort {
     const status: TransferResult['status'] =
       st === 'success'
         ? 'success'
-        : st === 'failed' || st === 'otp'
-          ? st === 'failed'
-            ? 'failed'
-            : 'pending'
+        : st === 'failed'
+          ? 'failed'
           : st === 'reversed'
             ? 'reversed'
             : 'pending';

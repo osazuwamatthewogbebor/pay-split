@@ -6,6 +6,7 @@ import { DomainError } from '../domain/errors.js';
 import { computeExpectedSalaryDates, getSalaryCycleStatus } from '../domain/schedule.js';
 import type { AuditService } from './audit.service.js';
 import type { LedgerService } from './ledger.service.js';
+import type { SplitExecutionService } from './split-execution.service.js';
 
 export class SalaryAccountService {
   constructor(
@@ -13,6 +14,7 @@ export class SalaryAccountService {
     private readonly paymentRouter: RegionPaymentRouter,
     private readonly ledgerService: LedgerService,
     private readonly auditService: AuditService,
+    private readonly splitExecutionService: SplitExecutionService,
   ) {}
 
   public async getSalaryAccount(userId: string) {
@@ -147,6 +149,50 @@ export class SalaryAccountService {
     }
 
     return this.getSalaryAccount(userId);
+  }
+
+  public async simulateSandboxSalaryDeposit(params: {
+    userId: string;
+    amountMinor: bigint;
+    narration?: string;
+  }): Promise<{ reference: string; status: string; accountNumber: string; amountMinor: string }> {
+    const [user] = await this.db.select().from(users).where(eq(users.id, params.userId)).limit(1);
+    if (!user) throw new DomainError('NOT_FOUND', 'User not found', 404);
+
+    const [acc] = await this.db
+      .select()
+      .from(salaryAccounts)
+      .where(and(eq(salaryAccounts.userId, params.userId), eq(salaryAccounts.currency, user.currency)))
+      .limit(1);
+    if (!acc || acc.status !== 'PROVISIONED' || !acc.accountNumber) {
+      throw new DomainError('VALIDATION_ERROR', 'Provision a salary account before simulating a salary deposit', 400);
+    }
+
+    const adapter = this.paymentRouter.resolveForCountry(user.countryCode ?? 'NG');
+    const reference = `SAL_SIM_${String(Date.now())}_${crypto.randomUUID().slice(0, 8)}`;
+    const initRes = await adapter.initiateSandboxBankCharge({
+      email: user.email,
+      amountMinor: params.amountMinor,
+      reference,
+      metadata: {
+        purpose: 'SALARY_DEPOSIT',
+        userId: user.id,
+        salaryAccountId: acc.id,
+        accountNumber: acc.accountNumber,
+        narration: params.narration ?? 'MONTHLY SALARY PAYMENT',
+      },
+    });
+
+    if (initRes.status === 'success') {
+      await this.splitExecutionService.confirmPayInByReference(adapter.providerName, initRes.providerReference);
+    }
+
+    return {
+      reference: initRes.providerReference,
+      status: initRes.status,
+      accountNumber: acc.accountNumber,
+      amountMinor: params.amountMinor.toString(),
+    };
   }
 
   public async requery(userId: string): Promise<{ requested: true }> {

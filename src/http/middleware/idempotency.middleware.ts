@@ -6,6 +6,9 @@ import { sha256Hex } from '../../config/crypto.js';
 import { DomainError } from '../../domain/errors.js';
 import type { AppRequest } from '../types.js';
 
+const bigintReplacer = (_key: string, value: unknown): unknown =>
+  typeof value === 'bigint' ? value.toString() : value;
+
 export function createIdempotencyMiddleware(db: AppDatabase, scope: string): RequestHandler {
   return (req, res, next) => {
     void (async () => {
@@ -23,7 +26,7 @@ export function createIdempotencyMiddleware(db: AppDatabase, scope: string): Req
 
       const userId = (req as AppRequest).auth?.userId ?? null;
       const bodyValue: unknown = req.body ?? {};
-      const requestHash = sha256Hex(JSON.stringify({ path: req.path, body: bodyValue }));
+      const requestHash = sha256Hex(JSON.stringify({ path: req.path, body: bodyValue }, bigintReplacer));
 
       if (userId) {
         const [existing] = await db
@@ -59,7 +62,7 @@ export function createIdempotencyMiddleware(db: AppDatabase, scope: string): Req
         if (userId && res.statusCode >= 200 && res.statusCode < 300) {
           const recordBody =
             typeof body === 'object' && body !== null
-              ? (body as Record<string, unknown>)
+              ? (JSON.parse(JSON.stringify(body, bigintReplacer)) as Record<string, unknown>)
               : { body };
           void db
             .insert(idempotencyKeys)

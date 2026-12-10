@@ -22,6 +22,22 @@ export function createErrorMiddleware(logger: pino.Logger) {
       return;
     }
 
+    if (
+      err instanceof SyntaxError &&
+      typeof (err as unknown as { status?: unknown }).status === 'number' &&
+      (err as unknown as { status: number }).status === 400
+    ) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Malformed JSON request body',
+          requestId,
+        },
+      });
+      return;
+    }
+
     if (err instanceof ZodError) {
       res.status(400).json({
         success: false,
