@@ -251,6 +251,25 @@
         ],
         "summary": "Supported banks for payouts",
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NG",
+                "US",
+                "GB",
+                "GH"
+              ],
+              "default": "NG",
+              "description": "ISO 3166-1 alpha-2 country code",
+              "example": "NG"
+            },
+            "required": false,
+            "name": "country",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -323,7 +342,7 @@
         "tags": [
           "Meta"
         ],
-        "summary": "Wallet and Beneficiary categories",
+        "summary": "Wallet categories, accent colors, and Beneficiary categories",
         "x-tier": "core",
         "responses": {
           "200": {
@@ -492,11 +511,14 @@
                       "BENEFICIARY_PAYOUT",
                       "WALLET_ALLOCATION",
                       "WALLET_TO_SALARY"
-                    ]
+                    ],
+                    "example": "BENEFICIARY_PAYOUT"
                   },
                   "amountMinor": {
                     "type": "string",
-                    "pattern": "^[1-9]\\d*$"
+                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "5000000"
                   }
                 },
                 "required": [
@@ -590,25 +612,31 @@
                   "firstName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "example": "Ada"
                   },
                   "lastName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "example": "Okafor"
                   },
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   },
                   "password": {
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 128,
-                    "pattern": "[A-Z]"
+                    "pattern": "[A-Z]",
+                    "description": "Min 8 chars with upper, lower, and digit",
+                    "example": "StrongPass123"
                   },
                   "confirmPassword": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "StrongPass123"
                   }
                 },
                 "required": [
@@ -704,11 +732,14 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   },
                   "code": {
                     "type": "string",
-                    "pattern": "^\\d{6}$"
+                    "pattern": "^\\d{6}$",
+                    "description": "6-digit email OTP code",
+                    "example": "123456"
                   }
                 },
                 "required": [
@@ -801,7 +832,8 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   }
                 },
                 "required": [
@@ -893,15 +925,18 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   },
                   "password": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "example": "StrongPass123"
                   },
                   "deviceLabel": {
                     "type": "string",
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Web Browser"
                   }
                 },
                 "required": [
@@ -994,7 +1029,8 @@
                 "properties": {
                   "refreshToken": {
                     "type": "string",
-                    "minLength": 10
+                    "minLength": 10,
+                    "example": "opaque-refresh-token"
                   }
                 },
                 "required": [
@@ -1244,7 +1280,8 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   }
                 },
                 "required": [
@@ -1336,20 +1373,24 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   },
                   "code": {
                     "type": "string",
-                    "pattern": "^\\d{6}$"
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
                   },
                   "newPassword": {
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 128,
-                    "pattern": "[A-Z]"
+                    "pattern": "[A-Z]",
+                    "example": "NewStrongPass123"
                   },
                   "confirmNewPassword": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "NewStrongPass123"
                   }
                 },
                 "required": [
@@ -1449,16 +1490,19 @@
                 "properties": {
                   "currentPassword": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "example": "StrongPass123"
                   },
                   "newPassword": {
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 128,
-                    "pattern": "[A-Z]"
+                    "pattern": "[A-Z]",
+                    "example": "NewStrongPass123"
                   },
                   "confirmNewPassword": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "NewStrongPass123"
                   }
                 },
                 "required": [
@@ -1628,6 +1672,19 @@
           }
         ],
         "x-tier": "nice-to-have",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -1795,27 +1852,39 @@
                   "firstName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "example": "Ada"
                   },
                   "lastName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "example": "Okafor"
                   },
                   "countryCode": {
                     "type": "string",
-                    "minLength": 2,
-                    "maxLength": 2
+                    "enum": [
+                      "NG",
+                      "US",
+                      "GB",
+                      "GH"
+                    ],
+                    "description": "Supported ISO 3166-1 alpha-2 country code",
+                    "example": "NG"
                   },
                   "phoneNumber": {
                     "type": "string",
                     "minLength": 7,
-                    "maxLength": 25
+                    "maxLength": 25,
+                    "description": "E.164 phone number matching countryCode (e.g. +2348034567890 for NG)",
+                    "example": "+2348034567890"
                   },
                   "preferredLanguage": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 16
+                    "maxLength": 16,
+                    "description": "Preferred UI/email language code (e.g. en)",
+                    "example": "en"
                   },
                   "theme": {
                     "type": "string",
@@ -1823,17 +1892,21 @@
                       "light",
                       "dark",
                       "system"
-                    ]
+                    ],
+                    "example": "light"
                   },
                   "avatarUrl": {
                     "type": [
                       "string",
                       "null"
                     ],
-                    "format": "uri"
+                    "format": "uri",
+                    "description": "External HTTPS image URL or null to clear",
+                    "example": "https://cdn.example.com/avatars/ada.png"
                   },
                   "currentPassword": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Required when changing sensitive profile fields such as country or phone after setup"
                   }
                 }
               }
@@ -1928,12 +2001,16 @@
                   "expectedSalaryDay": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 31
+                    "maximum": 31,
+                    "description": "Expected monthly salary day of month (1-31; clamped to month end in shorter months)",
+                    "example": 25
                   },
                   "timezone": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "description": "IANA timezone identifier (e.g. Africa/Lagos, America/New_York, Europe/London)",
+                    "example": "Africa/Lagos"
                   }
                 },
                 "required": [
@@ -2106,31 +2183,40 @@
                 "type": "object",
                 "properties": {
                   "emailEnabled": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                   },
                   "pushEnabled": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": false
                   },
                   "smsEnabled": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": false
                   },
                   "salaryReceived": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                   },
                   "disbursementReceipt": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                   },
                   "splitExecutedSummary": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                   },
                   "insufficientFundsAlert": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                   },
                   "upcomingExpectedSalary": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                   },
                   "monthlySplitSummary": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "example": true
                   }
                 }
               }
@@ -2303,7 +2389,8 @@
                 "properties": {
                   "currentPassword": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "example": "StrongPass123"
                   }
                 },
                 "required": [
@@ -2485,15 +2572,21 @@
                       "PASSPORT",
                       "DRIVERS_LICENSE",
                       "NATIONAL_ID"
-                    ]
+                    ],
+                    "description": "NG supports BVN or NIN; US/GB support PASSPORT or DRIVERS_LICENSE; GH supports NATIONAL_ID or PASSPORT",
+                    "example": "BVN"
                   },
                   "identifier": {
                     "type": "string",
                     "minLength": 5,
-                    "maxLength": 32
+                    "maxLength": 32,
+                    "description": "11-digit BVN/NIN for Nigeria or government ID number",
+                    "example": "22234918239"
                   },
                   "dateOfBirth": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Optional ISO date of birth (YYYY-MM-DD)",
+                    "example": "1996-05-14"
                   }
                 },
                 "required": [
@@ -2592,7 +2685,8 @@
                   "code": {
                     "type": "string",
                     "minLength": 4,
-                    "maxLength": 12
+                    "maxLength": 12,
+                    "example": "123456"
                   }
                 },
                 "required": [
@@ -2689,7 +2783,9 @@
                 "properties": {
                   "selfieBase64OrUrl": {
                     "type": "string",
-                    "minLength": 10
+                    "minLength": 10,
+                    "description": "Base64 data URI or HTTPS image URL for biometric liveness verification",
+                    "example": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD..."
                   }
                 },
                 "required": [
@@ -3101,7 +3197,8 @@
                   "name": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Savings Vault"
                   },
                   "category": {
                     "type": "string",
@@ -3114,23 +3211,33 @@
                       "TRAVEL",
                       "INVESTMENT",
                       "OTHER"
-                    ]
+                    ],
+                    "example": "SAVINGS"
                   },
                   "targetAmountMinor": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "pattern": "^[1-9]\\d*$"
+                    "type": "string",
+                    "description": "Optional savings goal in minor units (e.g. 200000000 = 2,000,000.00 NGN) or null",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "200000000"
                   },
                   "accentColor": {
                     "type": "string",
-                    "minLength": 2,
-                    "maxLength": 32
+                    "enum": [
+                      "green",
+                      "blue",
+                      "amber",
+                      "purple",
+                      "red",
+                      "teal",
+                      "slate"
+                    ],
+                    "description": "Wallet card accent color token (defaults to green)",
+                    "example": "green"
                   },
                   "description": {
                     "type": "string",
-                    "maxLength": 500
+                    "maxLength": 500,
+                    "example": "Emergency and house rent buffer"
                   }
                 },
                 "required": [
@@ -3220,6 +3327,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3297,6 +3417,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3306,7 +3439,8 @@
                   "name": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Emergency Fund"
                   },
                   "category": {
                     "type": "string",
@@ -3319,26 +3453,36 @@
                       "TRAVEL",
                       "INVESTMENT",
                       "OTHER"
-                    ]
+                    ],
+                    "example": "EMERGENCY"
                   },
                   "targetAmountMinor": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "pattern": "^[1-9]\\d*$"
+                    "type": "string",
+                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "150000000"
                   },
                   "accentColor": {
                     "type": "string",
-                    "minLength": 2,
-                    "maxLength": 32
+                    "enum": [
+                      "green",
+                      "blue",
+                      "amber",
+                      "purple",
+                      "red",
+                      "teal",
+                      "slate"
+                    ],
+                    "description": "Wallet card accent color token",
+                    "example": "blue"
                   },
                   "description": {
                     "type": [
                       "string",
                       "null"
                     ],
-                    "maxLength": 500
+                    "maxLength": 500,
+                    "example": "6-month runway target"
                   }
                 }
               }
@@ -3422,6 +3566,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3501,6 +3658,66 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "in",
+                "out"
+              ],
+              "default": "all",
+              "example": "all"
+            },
+            "required": false,
+            "name": "direction",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "rent"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3580,6 +3797,30 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+              "pattern": "^[1-9]\\d*$",
+              "example": "5000000"
+            },
+            "required": true,
+            "name": "amountMinor",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3659,6 +3900,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3667,7 +3921,9 @@
                 "properties": {
                   "amountMinor": {
                     "type": "string",
-                    "pattern": "^[1-9]\\d*$"
+                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "5000000"
                   }
                 },
                 "required": [
@@ -3765,11 +4021,15 @@
                   "bankCode": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 16
+                    "maxLength": 16,
+                    "description": "Bank code from GET /api/v1/meta/banks (e.g. 057 for Zenith Bank)",
+                    "example": "057"
                   },
                   "accountNumber": {
                     "type": "string",
-                    "pattern": "^\\d{10}$"
+                    "pattern": "^\\d{10}$",
+                    "description": "10-digit NUBAN bank account number",
+                    "example": "1000000001"
                   }
                 },
                 "required": [
@@ -3945,7 +4205,8 @@
                   "name": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Mom"
                   },
                   "category": {
                     "type": "string",
@@ -3957,25 +4218,31 @@
                       "EDUCATION",
                       "BILLS",
                       "OTHER"
-                    ]
+                    ],
+                    "example": "FAMILY"
                   },
                   "bankCode": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 16
+                    "maxLength": 16,
+                    "description": "Bank code from GET /api/v1/meta/banks",
+                    "example": "057"
                   },
                   "bankName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Zenith Bank"
                   },
                   "accountNumber": {
                     "type": "string",
-                    "pattern": "^\\d{10}$"
+                    "pattern": "^\\d{10}$",
+                    "example": "1000000001"
                   },
                   "narration": {
                     "type": "string",
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "example": "Monthly family support"
                   }
                 },
                 "required": [
@@ -4067,6 +4334,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4144,6 +4424,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4153,7 +4446,8 @@
                   "name": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Mom"
                   },
                   "category": {
                     "type": "string",
@@ -4165,23 +4459,27 @@
                       "EDUCATION",
                       "BILLS",
                       "OTHER"
-                    ]
+                    ],
+                    "example": "FAMILY"
                   },
                   "bankCode": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 16
+                    "maxLength": 16,
+                    "example": "057"
                   },
                   "accountNumber": {
                     "type": "string",
-                    "pattern": "^\\d{10}$"
+                    "pattern": "^\\d{10}$",
+                    "example": "1000000001"
                   },
                   "narration": {
                     "type": [
                       "string",
                       "null"
                     ],
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "example": "Monthly allowance"
                   }
                 }
               }
@@ -4265,6 +4563,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4344,6 +4655,42 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4423,6 +4770,33 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "active",
+                "paused",
+                "draft"
+              ],
+              "default": "all",
+              "example": "all"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "savings"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4509,34 +4883,42 @@
                   "ruleName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Save 20% to Vault"
                   },
                   "destinationType": {
                     "type": "string",
                     "enum": [
                       "WALLET",
                       "BENEFICIARY"
-                    ]
+                    ],
+                    "example": "WALLET"
                   },
                   "destinationId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
                   },
                   "allocationMethod": {
                     "type": "string",
                     "enum": [
                       "FIXED",
                       "PERCENTAGE"
-                    ]
+                    ],
+                    "example": "PERCENTAGE"
                   },
                   "allocationValue": {
                     "type": "string",
-                    "pattern": "^[1-9]\\d*$"
+                    "description": "Minor units for FIXED rules, or basis points (1-10000, where 2000 = 20.00%) for PERCENTAGE rules",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "2000"
                   },
                   "priority": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10
+                    "maximum": 10,
+                    "description": "Execution priority order (1 runs first, max 10)",
+                    "example": 1
                   }
                 },
                 "required": [
@@ -4630,6 +5012,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4707,6 +5102,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4716,23 +5124,28 @@
                   "ruleName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Save 25% to Vault"
                   },
                   "allocationMethod": {
                     "type": "string",
                     "enum": [
                       "FIXED",
                       "PERCENTAGE"
-                    ]
+                    ],
+                    "example": "PERCENTAGE"
                   },
                   "allocationValue": {
                     "type": "string",
-                    "pattern": "^[1-9]\\d*$"
+                    "description": "Minor units for FIXED rules, or basis points (1-10000) for PERCENTAGE rules",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "2500"
                   },
                   "priority": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10
+                    "maximum": 10,
+                    "example": 2
                   }
                 }
               }
@@ -4816,6 +5229,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4895,6 +5321,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4974,6 +5413,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5053,6 +5505,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5290,6 +5755,31 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5369,6 +5859,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5448,6 +5951,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5527,6 +6043,23 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "month",
+                "30d",
+                "all"
+              ],
+              "default": "month",
+              "example": "month"
+            },
+            "required": false,
+            "name": "period",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5685,6 +6218,115 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALARY_RECEIPT",
+                "WALLET_ALLOCATION",
+                "BENEFICIARY_TRANSFER",
+                "WALLET_TO_SALARY",
+                "REVERSAL"
+              ],
+              "example": "BENEFICIARY_TRANSFER"
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "UNCERTAIN",
+                "RETRYING",
+                "SUCCESS",
+                "FAILED",
+                "REVERSED"
+              ],
+              "example": "SUCCESS"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "walletId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "beneficiaryId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "example": "2026-01-01T00:00:00Z"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "example": "2026-12-31T23:59:59Z"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "vault"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5764,6 +6406,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5843,6 +6498,33 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "pdf"
+              ],
+              "default": "json",
+              "example": "pdf"
+            },
+            "required": false,
+            "name": "format",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -5922,6 +6604,46 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "example": "2026-01-01"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "example": "2026-12-31"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf"
+              ],
+              "default": "csv",
+              "example": "csv"
+            },
+            "required": false,
+            "name": "format",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -6001,6 +6723,44 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "example": "true"
+            },
+            "required": false,
+            "name": "unreadOnly",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -6080,6 +6840,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -6389,15 +7162,18 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   },
                   "password": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "example": "StrongPass123"
                   },
                   "deviceLabel": {
                     "type": "string",
-                    "maxLength": 120
+                    "maxLength": 120,
+                    "example": "Web Browser"
                   }
                 },
                 "required": [
@@ -6490,7 +7266,8 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   }
                 },
                 "required": [
@@ -6582,20 +7359,24 @@
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email"
+                    "format": "email",
+                    "example": "ada@example.com"
                   },
                   "code": {
                     "type": "string",
-                    "pattern": "^\\d{6}$"
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
                   },
                   "newPassword": {
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 128,
-                    "pattern": "[A-Z]"
+                    "pattern": "[A-Z]",
+                    "example": "NewStrongPass123"
                   },
                   "confirmNewPassword": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "NewStrongPass123"
                   }
                 },
                 "required": [
@@ -6773,17 +7554,20 @@
                   "firstName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "example": "PaySplit"
                   },
                   "lastName": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "example": "Admin"
                   },
                   "phoneNumber": {
                     "type": "string",
                     "minLength": 7,
-                    "maxLength": 25
+                    "maxLength": 25,
+                    "example": "+2348034567890"
                   }
                 }
               }
@@ -6877,16 +7661,19 @@
                 "properties": {
                   "currentPassword": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "example": "StrongPass123"
                   },
                   "newPassword": {
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 128,
-                    "pattern": "[A-Z]"
+                    "pattern": "[A-Z]",
+                    "example": "NewStrongPass123"
                   },
                   "confirmNewPassword": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "NewStrongPass123"
                   }
                 },
                 "required": [
@@ -7056,6 +7843,71 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "ada"
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NOT_STARTED",
+                "IN_PROGRESS",
+                "PENDING_REVIEW",
+                "ACTION_REQUIRED",
+                "APPROVED",
+                "REJECTED",
+                "REVERIFICATION_REQUIRED"
+              ],
+              "example": "APPROVED"
+            },
+            "required": false,
+            "name": "kycStatus",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "example": "true"
+            },
+            "required": false,
+            "name": "eligibleForPayIn",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -7135,6 +7987,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -7214,6 +8079,64 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "userId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "example": "2026-01-01"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "example": "2026-12-31"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -7301,11 +8224,14 @@
                 "properties": {
                   "targetUserId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
                   },
                   "targetSalaryMinor": {
                     "type": "string",
-                    "pattern": "^[1-9]\\d*$"
+                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "5000000"
                   }
                 },
                 "required": [
@@ -7403,11 +8329,14 @@
                 "properties": {
                   "targetUserId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
                   },
                   "targetSalaryMinor": {
                     "type": "string",
-                    "pattern": "^[1-9]\\d*$"
+                    "description": "Positive integer minor units (e.g. 5000000 = 50,000.00 NGN)",
+                    "pattern": "^[1-9]\\d*$",
+                    "example": "5000000"
                   },
                   "mode": {
                     "type": "string",
@@ -7415,7 +8344,9 @@
                       "sandbox_bank_charge",
                       "checkout"
                     ],
-                    "default": "sandbox_bank_charge"
+                    "default": "sandbox_bank_charge",
+                    "description": "sandbox_bank_charge simulates a Paystack test bank payment; checkout returns a Paystack hosted URL",
+                    "example": "sandbox_bank_charge"
                   }
                 },
                 "required": [
@@ -7503,6 +8434,31 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -7582,6 +8538,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Paystack transaction reference",
+              "example": "PSK_PAYIN_1733800000"
+            },
+            "required": true,
+            "name": "reference",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -7661,6 +8630,19 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Resource UUID",
+              "example": "550e8400-e29b-41d4-a716-446655440000"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -7750,13 +8732,15 @@
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "example": "2026-12-01T00:00:00Z"
                   },
                   "to": {
                     "type": [
                       "string",
                       "null"
-                    ]
+                    ],
+                    "example": "2026-12-10T23:59:59Z"
                   }
                 }
               }
@@ -7921,6 +8905,31 @@
           }
         ],
         "x-tier": "core",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "example": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",

@@ -41,6 +41,21 @@ export const BENEFICIARY_CATEGORIES: readonly BeneficiaryCategory[] = [
   'OTHER',
 ];
 
+export const WALLET_ACCENT_COLORS = [
+  'green',
+  'blue',
+  'amber',
+  'purple',
+  'red',
+  'teal',
+  'slate',
+] as const;
+
+export type WalletAccentColor = (typeof WALLET_ACCENT_COLORS)[number];
+
+export const SUPPORTED_COUNTRY_CODES = ['NG', 'US', 'GB', 'GH'] as const;
+export type SupportedCountryCode = (typeof SUPPORTED_COUNTRY_CODES)[number];
+
 export interface CountryConfig {
   countryCode: string;
   countryName: string;

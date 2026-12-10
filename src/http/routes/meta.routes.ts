@@ -3,6 +3,7 @@ import type { RegionPaymentRouter } from '../../adapters/payments/router.js';
 import {
   BENEFICIARY_CATEGORIES,
   SUPPORTED_COUNTRIES,
+  WALLET_ACCENT_COLORS,
   WALLET_CATEGORIES,
 } from '../../config/countries.js';
 import type { FeeCalculator } from '../../domain/fees.js';
@@ -51,6 +52,7 @@ export function createMetaRouter(params: {
     res.json(
       okResponse({
         walletCategories: WALLET_CATEGORIES,
+        walletAccentColors: WALLET_ACCENT_COLORS,
         beneficiaryCategories: BENEFICIARY_CATEGORIES,
       }),
     );
