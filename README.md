@@ -7,7 +7,7 @@
 
 **PaySplit** automates monthly salary distribution at the moment funds arrive. Each verified user receives a dedicated virtual collection account (Paystack DVA); when a salary deposit confirms, PaySplit posts an immutable double-entry ledger journal and deterministically routes fixed or percentage splits into purpose-based Wallets and external Beneficiary bank accounts while retaining unallocated funds safely in the user's Salary Account.
 
-**Quick Links:** [Live API](https://pay-split.onrender.com/) · [Interactive API Docs (`/docs`)](https://pay-split.onrender.com/docs) · [OpenAPI 3.1 Spec](https://pay-split.onrender.com/openapi.json) · [Postman Collection](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/postman/PaySplit.postman_collection.json) · [Tool-Choice Writeup](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/docs/tool-choice-writeup.md)
+**Quick Links:** [Live API](https://pay-split.onrender.com/) · [Interactive API Docs (`/docs`)](https://pay-split.onrender.com/docs) · [OpenAPI 3.1 Spec](https://pay-split.onrender.com/openapi.json) · [Postman Collection](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/postman/PaySplit.postman_collection.json) · [Tool-Choice Writeup](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/docs/tool-choice-writeup.md) · [Demo Video](https://www.loom.com/share/1e3ac14075054c0fbe245b3ee0a82179)
 
 ---
 
@@ -374,6 +374,7 @@ Every push and pull request targeting `main` or `dev` runs [`.github/workflows/c
 - **OpenAPI Specification:** [https://pay-split.onrender.com/openapi.json](https://pay-split.onrender.com/openapi.json) ([`openapi.json`](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/openapi.json))
 - **Postman Collection:** [`postman/PaySplit.postman_collection.json`](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/postman/PaySplit.postman_collection.json)
 - **Tool-Choice Writeup:** [`docs/tool-choice-writeup.md`](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/docs/tool-choice-writeup.md)
+- **Demo Video:** [Loom](https://www.loom.com/share/1e3ac14075054c0fbe245b3ee0a82179)
 
 ---
 
