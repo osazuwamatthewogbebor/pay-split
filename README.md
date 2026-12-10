@@ -39,7 +39,8 @@
 13. [Deliverables](#deliverables)
 14. [Scope Boundaries (v1)](#scope-boundaries-v1)
 15. [Security & Dependency Notes](#security--dependency-notes)
-16. [License](#license)
+16. [Author](#author)
+17. [License](#license)
 
 ---
 
@@ -332,14 +333,16 @@ DATABASE_TEST_URL="postgresql://user:pass@ep-test-host.neon.tech/paysplit_test?s
 
 ### Latency Benchmark (`autocannon`, 20 connections, 10s)
 
-Measured with `npm run bench:perf` ([`tests/perf/benchmark.ts`](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/tests/perf/benchmark.ts), reporting `autocannon` `p50`, `p97_5` as `p95`, `p99`, and `max`) against a local production build (`node dist/server.js`) connected to remote Neon PostgreSQL (`us-east-2`):
+Measured with `npm run bench:perf` ([`tests/perf/benchmark.ts`](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/tests/perf/benchmark.ts), reporting `autocannon` `p50`, `p97_5` as `p95`, `p99`, and `max`) against both a local production build (`node dist/server.js`) and the live Render deployment (`https://pay-split.onrender.com`):
 
-| Endpoint | Avg Req/s | p50 (ms) | p95 / p97.5 (ms) | p99 (ms) | Max (ms) | Errors / Non-2xx |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `GET /health` | 518.8 | 26 | 139 | 226 | 1034 | 0 / 0 |
-| `GET /health/ready` (`SELECT 1` to Neon) | 34.4 | 467 | 2071 | 2110 | 2299 | 0 / 0 |
+| Target | Endpoint | Avg Req/s | p50 (ms) | p95 / p97.5 (ms) | p99 (ms) | Max (ms) | Errors / Non-2xx |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Localhost (`node dist/server.js`) | `GET /health` | 518.8 | 26 | 139 | 226 | 1034 | 0 / 0 |
+| Localhost (`node dist/server.js`) | `GET /health/ready` (`SELECT 1` to Neon) | 34.4 | 467 | 2071 | 2110 | 2299 | 0 / 0 |
+| Deployed (`pay-split.onrender.com`) | `GET /health` | 53.1 | 298 | 804 | 824 | 1017 | 0 / 0 |
+| Deployed (`pay-split.onrender.com`) | `GET /health/ready` (`SELECT 1` to Neon) | 49.2 | 341 | 1411 | 1507 | 1561 | 0 / 0 |
 
-Note: `/health/ready` latency above reflects cross-continent local-to-Neon roundtrips with `pg.Pool` `max: 10`; `/health` and `/health/ready` are excluded from the general rate limiter so health probes and benchmarks do not trigger `429` responses.
+Note: `/health` and `/health/ready` are excluded from `generalLimiter` so health probes and benchmarks do not trigger `429` responses. Against Render, the `p50` difference between `/health` (`298 ms`) and `/health/ready` (`341 ms`) is `43 ms` (`dbLatencyMs` measured internally by `/health/ready` was `53 ms`).
 
 ---
 
@@ -386,6 +389,12 @@ Every push and pull request targeting `main` or `dev` runs [`.github/workflows/c
 
 ---
 
+## Author
+
+**[Osazuwa Matthew Ogbebor](https://github.com/osazuwamatthewogbebor)**
+
+---
+
 ## License
 
-Proprietary, developed for the PaySplit technical assessment.
+Proprietary, developed by Osazuwa Matthew Ogbebor.
