@@ -26,6 +26,7 @@
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.0",
     "@sentry/node": "^9.0.0",
+    "@sentry/profiling-node": "^11.25.0",
     "cors": "^2.8.5",
     "csv-stringify": "^6.5.2",
     "dotenv": "^16.4.7",

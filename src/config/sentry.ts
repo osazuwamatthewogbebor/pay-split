@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/node';
+import { nodeProfilingIntegration } from '@sentry/profiling-node';
 
 let sentryEnabled = false;
 
@@ -8,6 +9,9 @@ export function initSentry(dsn: string | undefined, environment: string): void {
     dsn,
     environment,
     tracesSampleRate: 0.1,
+    integrations: [nodeProfilingIntegration() as never],
+    profileSessionSampleRate: 1.0,
+    profileLifecycle: 'trace',
     beforeSend(event) {
       if (event.request?.headers) {
         delete event.request.headers['authorization'];
