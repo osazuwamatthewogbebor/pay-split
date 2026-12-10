@@ -54,7 +54,9 @@ Manual salary budgeting breaks down because money arrives in one place and trans
 
 ---
 
-## Architecture
+## Approach
+
+This project follows a five-layer hexagonal architecture with strict dependency boundaries: domain logic is pure TypeScript, ports define provider interfaces, application services orchestrate use cases, adapters implement providers, and the HTTP layer handles transport. Development followed TDD (Red-Green-Refactor). Money is stored and computed as integer minor units (bigint) with basis-point percentages. The ledger is append-only and double-entry. Financial mutations use idempotency keys and two-phase clearing. KYC and email verification gate financial actions. Observability uses Pino and Sentry with PII redaction.
 
 PaySplit uses a **5-Layer Hexagonal Architecture** so financial invariants stay isolated from HTTP transport, SQL schemas, and external sandboxes:
 
