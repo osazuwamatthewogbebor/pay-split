@@ -97,6 +97,9 @@ export function buildApp(deps: AppDependencies): Express {
   const openApiDoc = buildOpenApiDocument(deps.appBaseUrl);
 
   app.use(createHealthRouter(deps.db));
+  app.get('/', (_req, res) => {
+    res.json({ name: 'PaySplit API', docs: '/docs', openapi: '/openapi.json', health: '/health/ready' });
+  });
   app.get('/openapi.json', (_req, res) => {
     res.json(openApiDoc);
   });
