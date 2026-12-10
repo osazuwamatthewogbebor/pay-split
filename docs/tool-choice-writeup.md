@@ -1,4 +1,4 @@
-# PaySplit Backend — Tool-Choice & Architecture Writeup
+# PaySplit Backend: Tool-Choice & Architecture Writeup
 
 ## 1. Language & Framework: Node.js 22 + Express + TypeScript (Strict)
 - **Why TypeScript + Express over NestJS:** With a 3-day build window, pairing **Drizzle ORM** and **Zod** directly with Express eliminates DTO class duplication and decorator/DI boilerplate while maintaining a single schema source of truth. `@asteasolutions/zod-to-openapi` generates the OpenAPI 3.1 contract directly from request validation schemas.

@@ -48,7 +48,10 @@ export function createRateLimiters(enabled = true) {
       limit: 120,
       standardHeaders: true,
       legacyHeaders: false,
-      skip: (req) => req.path.startsWith('/api/v1/webhooks'),
+      skip: (req) =>
+        req.path === '/health' ||
+        req.path === '/health/ready' ||
+        req.path.startsWith('/api/v1/webhooks'),
       message: rateLimitBody,
     }),
   };

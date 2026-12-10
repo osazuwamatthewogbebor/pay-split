@@ -13,7 +13,7 @@
 
 ## Highlights
 
-- **Exact Integer Money Math:** All balances, split allocations, fees, and stamp duties use `bigint` minor units (kobo) and basis points (`1`–`10000`) with floor division against the original confirmed salary—no floating-point arithmetic.
+- **Exact Integer Money Math:** All balances, split allocations, fees, and stamp duties use `bigint` minor units (kobo) and basis points (`1`-`10000`) with floor division against the original confirmed salary, with no floating-point arithmetic.
 - **Immutable Double-Entry Ledger:** Every salary receipt, wallet allocation, payout hold, settlement, and reversal writes balanced `DEBIT`/`CREDIT` entries; user balances are always derived from ledger history.
 - **Crash-Safe Two-Phase Outbound Clearing:** Payout funds are debited to `SYSTEM_OUTBOUND_CLEARING` and committed before calling Paystack `POST /transfer`. Network/5xx uncertainty enters an `UNCERTAIN` state and is never auto-retried blindly.
 - **Provider-Agnostic Hexagonal Core:** Pure TypeScript domain logic (`src/domain/`) has zero Express, database, or vendor imports; payment, KYC, email, and document adapters sit behind explicit ports and regional routers.
@@ -215,14 +215,14 @@ All environment variables are validated at startup in `src/config/env.ts`. See [
 | `PORT` | No | `4000` | HTTP listen port |
 | `APP_BASE_URL` | No | `http://localhost:4000` | Public API base URL reflected in OpenAPI servers |
 | `FRONTEND_BASE_URL` | No | `http://localhost:3000` | Client app base URL used in email templates |
-| `DATABASE_URL` | **Yes** | — | PostgreSQL connection string (`?sslmode=verify-full` for Neon) |
-| `DATABASE_TEST_URL` | Test only | — | Dedicated test database URL to run `tests/integration/postgres-e2e.test.ts` |
-| `JWT_ACCESS_SECRET` | **Yes** | — | Access token signing secret (minimum 32 characters) |
+| `DATABASE_URL` | **Yes** | None | PostgreSQL connection string (`?sslmode=verify-full` for Neon) |
+| `DATABASE_TEST_URL` | Test only | None | Dedicated test database URL to run `tests/integration/postgres-e2e.test.ts` |
+| `JWT_ACCESS_SECRET` | **Yes** | None | Access token signing secret (minimum 32 characters) |
 | `JWT_ACCESS_TTL_MINUTES` | No | `15` | Access token lifetime in minutes |
 | `REFRESH_TOKEN_TTL_DAYS` | No | `14` | Refresh session lifetime in days |
-| `ENCRYPTION_KEY_HEX` | **Yes** | — | Exact 64-character hex string (32 bytes) for AES-256-GCM PII encryption |
-| `HASH_HMAC_SECRET` | **Yes** | — | HMAC key (minimum 16 characters) for deterministic identifier/token hashing |
-| `PAYSTACK_SECRET_KEY` | **Yes** | — | Paystack secret key (`sk_test_...` for sandbox bank charge) |
+| `ENCRYPTION_KEY_HEX` | **Yes** | None | Exact 64-character hex string (32 bytes) for AES-256-GCM PII encryption |
+| `HASH_HMAC_SECRET` | **Yes** | None | HMAC key (minimum 16 characters) for deterministic identifier/token hashing |
+| `PAYSTACK_SECRET_KEY` | **Yes** | None | Paystack secret key (`sk_test_...` for sandbox bank charge) |
 | `PAYSTACK_BASE_URL` | No | `https://api.paystack.co` | Paystack API base URL |
 | `DOJAH_APP_ID` | Sandbox | `""` | Dojah application ID |
 | `DOJAH_SECRET_KEY` | Sandbox | `""` | Dojah secret API key |
@@ -231,15 +231,15 @@ All environment variables are validated at startup in `src/config/env.ts`. See [
 | `DOJAH_WEBHOOK_SECRET` | Webhook | `""` | Secret used to verify `POST /api/v1/webhooks/dojah` |
 | `EMAIL_PROVIDER` | No | `console` | `gmail`, `mailtrap`, or `console` |
 | `EMAIL_FROM` | No | `PaySplit <no-reply@paysplit.local>` | Sender header used in outgoing mail |
-| `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` | If `gmail` | — | Google OAuth 2.0 client credentials (`npm run gmail:auth` mints refresh token) |
-| `GMAIL_REFRESH_TOKEN` / `GMAIL_SENDER_EMAIL` | If `gmail` | — | OAuth refresh token (keep consent screen **In Production**) and sender address |
-| `MAILTRAP_API_TOKEN` / `MAILTRAP_INBOX_ID` | If `mailtrap` | — | Mailtrap sandbox API token and inbox ID |
+| `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` | If `gmail` | None | Google OAuth 2.0 client credentials (`npm run gmail:auth` mints refresh token) |
+| `GMAIL_REFRESH_TOKEN` / `GMAIL_SENDER_EMAIL` | If `gmail` | None | OAuth refresh token (keep consent screen **In Production**) and sender address |
+| `MAILTRAP_API_TOKEN` / `MAILTRAP_INBOX_ID` | If `mailtrap` | None | Mailtrap sandbox API token and inbox ID |
 | `PASS_DVA_FEE_TO_USER` | No | `false` | Whether Paystack collection fees are passed to the user |
 | `PLATFORM_PAYIN_FEE_BPS` | No | `0` | Platform pay-in fee in basis points (`0`–`5000`) |
 | `PLATFORM_PAYOUT_FEE_MINOR` | No | `0` | Platform outbound payout fee in minor units |
 | `PLATFORM_WALLET_MOVE_FEE_MINOR` | No | `0` | Platform fee for `Wallet -> Salary` moves in minor units |
 | `STAMP_DUTY_MINOR` | No | `0` | Additional stamp duty in minor units |
-| `SENTRY_DSN` | No | — | Sentry DSN for error and trace reporting |
+| `SENTRY_DSN` | No | None | Sentry DSN for error and trace reporting |
 | `LOG_LEVEL` | No | `info` | Pino log level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`) |
 
 ---
@@ -330,6 +330,17 @@ To run the full PostgreSQL end-to-end concurrency and ledger suite against a ded
 DATABASE_TEST_URL="postgresql://user:pass@ep-test-host.neon.tech/paysplit_test?sslmode=verify-full" npm run test:integration
 ```
 
+### Latency Benchmark (`autocannon`, 20 connections, 10s)
+
+Measured with `npm run bench:perf` ([`tests/perf/benchmark.ts`](https://github.com/osazuwamatthewogbebor/pay-split/blob/main/tests/perf/benchmark.ts), reporting `autocannon` `p50`, `p97_5` as `p95`, `p99`, and `max`) against a local production build (`node dist/server.js`) connected to remote Neon PostgreSQL (`us-east-2`):
+
+| Endpoint | Avg Req/s | p50 (ms) | p95 / p97.5 (ms) | p99 (ms) | Max (ms) | Errors / Non-2xx |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `GET /health` | 518.8 | 26 | 139 | 226 | 1034 | 0 / 0 |
+| `GET /health/ready` (`SELECT 1` to Neon) | 34.4 | 467 | 2071 | 2110 | 2299 | 0 / 0 |
+
+Note: `/health/ready` latency above reflects cross-continent local-to-Neon roundtrips with `pg.Pool` `max: 10`; `/health` and `/health/ready` are excluded from the general rate limiter so health probes and benchmarks do not trigger `429` responses.
+
 ---
 
 ## Continuous Integration & Deployment
@@ -377,4 +388,4 @@ Every push and pull request targeting `main` or `dev` runs [`.github/workflows/c
 
 ## License
 
-Proprietary — developed for the PaySplit technical assessment.
+Proprietary, developed for the PaySplit technical assessment.

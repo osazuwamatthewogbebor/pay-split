@@ -1157,7 +1157,7 @@ export class SplitExecutionService {
             firstName: user.firstName,
             eventType: 'TRANSFER_FAILED_ALERT',
             dedupeKey: `failed:${txRow.id}:${nextTxStatus}`,
-            title: 'Transfer failed — funds returned',
+            title: 'Transfer failed - funds returned',
             body: `Transfer ${txRow.reference} ${nextTxStatus.toLowerCase()}. Funds returned to Salary Account.`,
             templateData: {
               destinationName: txRow.description,

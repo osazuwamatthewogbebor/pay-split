@@ -135,7 +135,7 @@ export class PaySplitScheduler {
           firstName: u.firstName,
           eventType: 'MONTHLY_SPLIT_SUMMARY',
           dedupeKey: `monthly:${u.id}:${monthLabel}`,
-          title: `Monthly Split Summary — ${monthLabel}`,
+          title: `Monthly Split Summary - ${monthLabel}`,
           body: `Received ${formatMinorCurrency(totalReceived, u.currency)}, Saved ${formatMinorCurrency(totalWallets, u.currency)}.`,
           templateData: {
             monthLabel,
